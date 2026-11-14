@@ -1,7 +1,6 @@
 PySide6
 pymupdf
-pandas
-opencv-python
+opencv-python-headless
 pillow
 requests
 google-genai

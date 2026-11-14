@@ -4,9 +4,8 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Release Tag (e.g. v3.1.0)'
+        description: 'Release tag, e.g. v3.2.5-rc.1 (a tag containing -rc is published as a pre-release)'
         required: true
-        default: 'v3.1.0'
   push:
     tags:
       - 'v*'
@@ -22,9 +21,16 @@ env:
 
 jobs:
   # ==========================================
+  # JOB 0: TESTS (every build below requires them to pass)
+  # ==========================================
+  test:
+    uses: ./.github/workflows/tests.yml
+
+  # ==========================================
   # JOB 1: WINDOWS BUILD (.exe)
   # ==========================================
   build-windows:
+    needs: test
     runs-on: windows-latest
     steps:
       - name: Checkout Repository
@@ -54,6 +60,7 @@ jobs:
   # JOB 2: LINUX BUILD
   # ==========================================
   build-linux:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -93,6 +100,7 @@ jobs:
   #   - macos-15-intel  -> x86_64 (Intel). macos-13 was retired in Dec 2025, and
   #                        GitHub will drop Intel macOS runners in Fall 2027.
   build-macos:
+    needs: test
     strategy:
       fail-fast: false
       matrix:
@@ -161,6 +169,9 @@ jobs:
   # ==========================================
   create-release:
     needs: [build-windows, build-linux, build-macos]
+    # Only for tags (v*) and manual runs: a plain push to main still tests and builds,
+    # but does not create a draft release.
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - name: Download Windows Artifact
@@ -191,9 +202,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           draft: true
-          prerelease: false
+          prerelease: ${{ contains(github.event.inputs.tag_name || github.ref_name, '-rc') }}
           name: "OCRAIHub Release ${{ github.event.inputs.tag_name || github.ref_name }}"
-          tag_name: "${{ github.event.inputs.tag_name || (github.ref_type == 'tag' && github.ref_name) || 'v3.1.0' }}"
+          tag_name: "${{ github.event.inputs.tag_name || github.ref_name }}"
+          # For a manually entered tag that does not exist yet, create it at the commit that was built.
+          target_commitish: ${{ github.sha }}
           files: |
             release-assets/OCRAIHub.exe
             release-assets/OCRAIHub-Linux

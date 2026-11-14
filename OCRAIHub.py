@@ -4,7 +4,7 @@ import requests
 import json
 import PIL.Image
 import PIL.ImageOps
-import pandas as pd
+import csv
 import io
 import pymupdf  # (fitz)
 import time
@@ -13,6 +13,8 @@ import cv2
 import numpy as np
 import base64
 import zipfile
+import re
+from urllib.parse import quote, unquote
 
 # --- GOOGLE GENAI SDK IMPORTS ---
 from google import genai
@@ -31,11 +33,204 @@ from PySide6.QtGui import QPixmap
 
 # --- RTL / Word export helpers (rtl_export.py, same folder) ---
 from rtl_export import (
-    export_docx, markdown_to_html, prepare_markdown, strip_ui_decorations
+    export_docx, markdown_to_html, prepare_markdown, strip_ui_decorations,
+    markdown_tables_for_csv
 )
 from PySide6.QtCore import QMimeData
 
 # --- (1. Image Preview Dialog) ---
+class _Fetched:
+    """A fully downloaded (and size-checked) HTTP response body."""
+    def __init__(self, content, headers, status_code):
+        self.content, self.headers, self.status_code = content, headers, status_code
+
+    @property
+    def text(self):
+        return self.content.decode("utf-8", "replace")
+
+
+class NoRetryError(Exception):
+    """A failure that must NOT trigger an automatic retry: a retry would re-upload a
+    document the provider may already have accepted (duplicate work, repeated charges),
+    or would just repeat a permanent error.
+    job_id               provider job / batch id, when one exists
+    remote_may_continue  True when the job might still finish on the provider's side"""
+    def __init__(self, message, job_id=None, remote_may_continue=False):
+        super().__init__(message)
+        self.job_id = job_id
+        self.remote_may_continue = remote_may_continue
+
+
+def describe_failure(e):
+    """The failure text for logs and the issues list, with the provider job and whether it may still run."""
+    msg = str(e)
+    if isinstance(e, NoRetryError):
+        extra = []
+        if e.job_id:
+            extra.append(f"provider job: {e.job_id}")
+        extra.append("may still finish on the provider" if e.remote_may_continue
+                     else "no provider job is still running")
+        msg += " [" + "; ".join(extra) + "]"
+    return msg
+
+
+# Limits for data that arrives from a provider.
+MAX_FIGURE_BYTES = 50 * 1024 * 1024
+MAX_RESULT_BYTES = 300 * 1024 * 1024      # Baidu result file
+MAX_ZIP_BYTES = 500 * 1024 * 1024         # MinerU archive as downloaded
+MAX_MD_BYTES = 50 * 1024 * 1024           # Markdown inside the archive
+MAX_ZIP_ENTRIES = 5000
+MAX_ZIP_TOTAL = 600 * 1024 * 1024         # all figures together, uncompressed
+_USE_DIR_FD = all(hasattr(os, n) for n in ("O_NOFOLLOW", "O_DIRECTORY")) \
+    and os.open in os.supports_dir_fd and os.mkdir in os.supports_dir_fd
+
+
+def safe_relpath(name):
+    """Turn a provider-supplied file name into a safe relative path with '/' separators,
+    or None. Drops drive letters, leading slashes and '.' / '..' components, so a name
+    like '../../x.jpg' can never point outside the output folder."""
+    if not isinstance(name, str):
+        return None
+    name = re.sub(r"^[A-Za-z]:", "", name.replace("\\", "/"))
+    parts = [p for p in name.split("/") if p not in ("", ".", "..")]
+    parts = [re.sub(r'[<>:"|?*\x00-\x1f]', "_", p).strip() for p in parts]
+    parts = [p for p in parts if p]
+    return "/".join(parts) if parts else None
+
+
+_FENCE_OPEN = re.compile(r"^ {0,3}(`{3,}|~{3,})")
+_CODE_SPAN = re.compile(r"(`+)(?!`)(.+?)(?<!`)\1(?!`)", re.S)
+_MD_IMAGE = re.compile(
+    r"(!\[(?:[^\]\\]|\\.)*\]\(\s*)"
+    r"(<[^<>\n]*>|(?:\\.|[^\s()\\]|\((?:\\.|[^\s()\\])*\))+)"
+    r"((?:\s+(?:\"[^\"\n]*\"|'[^'\n]*'|\([^)\n]*\)))?\s*\))")
+_MD_IMAGE_REF_FULL = re.compile(r"!\[((?:[^\]\\]|\\.)*)\]\[((?:[^\]\\]|\\.)*)\]")
+_MD_IMAGE_REF_SHORT = re.compile(r"!\[((?:[^\]\\]|\\.)+)\](?![(\[])")
+_MD_REF_DEF = re.compile(r"^( {0,3}\[((?:[^\]\\]|\\.)+)\]:[ \t]*)(<[^<>\n]*>|\S+)([^\n]*)$", re.M)
+_HTML_IMG = re.compile(r"<img\b[^<>]*>", re.I)
+_HTML_ATTR = re.compile(r"""(\s+)([^\s"'<>/=]+)(?:(\s*=\s*)(?:"([^"]*)"|'([^']*)'|([^\s"'<>=`]+)))?""")
+
+
+def _split_protected(md):
+    """[(text, protected)]: fenced code blocks and inline code spans are protected."""
+    pieces, buf, fence = [], [], None
+    for line in md.splitlines(keepends=True):
+        if fence is None:
+            m = _FENCE_OPEN.match(line)
+            if m:
+                if buf:
+                    pieces.append(("".join(buf), False)); buf = []
+                fence = m.group(1)
+            buf.append(line)
+        else:
+            buf.append(line)
+            if re.match(r"^ {0,3}" + re.escape(fence[0]) + "{" + str(len(fence)) + r",}\s*$", line):
+                pieces.append(("".join(buf), True)); buf = []; fence = None
+    if buf:
+        pieces.append(("".join(buf), fence is not None))
+    out = []
+    for text, protected in pieces:
+        if protected:
+            out.append((text, True)); continue
+        pos = 0
+        for m in _CODE_SPAN.finditer(text):
+            if m.start() > pos:
+                out.append((text[pos:m.start()], False))
+            out.append((m.group(0), True))
+            pos = m.end()
+        if pos < len(text):
+            out.append((text[pos:], False))
+    return out
+
+
+def rewrite_figure_links(md, mapping, folder_name):
+    """Point figure references at the saved files: 'imgs/a.jpg' becomes
+    '<folder_name>/imgs/a.jpg' (URL-quoted).
+
+    Only image destinations are changed - inline images, reference-style image
+    definitions and <img src>. Prose, other attributes, fenced code and inline code are
+    left exactly as they were."""
+    if not md or not mapping:
+        return md
+    prefix = quote(folder_name) + "/"
+    lookup = {}
+    for orig, actual in mapping.items():
+        k = orig.replace("\\", "/")
+        while k.startswith("./"):
+            k = k[2:]
+        lookup[k] = actual
+
+    def resolve(dest):
+        for cand in (dest, unquote(dest)):
+            cand = cand.replace("\\", "/")
+            while cand.startswith("./"):
+                cand = cand[2:]
+            if cand in lookup:
+                return prefix + quote(lookup[cand], safe="/")
+        return None
+
+    pieces = _split_protected(md)
+    plain = "".join(t for t, prot in pieces if not prot)
+    labels = set()
+    for m in _MD_IMAGE_REF_FULL.finditer(plain):          # ![alt][label]  and the collapsed ![label][]
+        labels.add(" ".join((m.group(2) or m.group(1)).lower().split()))
+    for m in _MD_IMAGE_REF_SHORT.finditer(plain):         # shortcut ![label]
+        labels.add(" ".join(m.group(1).lower().split()))
+
+    def image_sub(m):
+        raw = m.group(2)
+        inner = raw[1:-1] if raw.startswith("<") else raw
+        new = resolve(re.sub(r"\\(.)", r"\1", inner))
+        return m.group(1) + new + m.group(3) if new else m.group(0)
+
+    def def_sub(m):
+        if " ".join(m.group(2).lower().split()) not in labels:
+            return m.group(0)
+        raw = m.group(3)
+        new = resolve(re.sub(r"\\(.)", r"\1", raw[1:-1] if raw.startswith("<") else raw))
+        return m.group(1) + new + m.group(4) if new else m.group(0)
+
+    def attr_sub(m):
+        # Attributes are consumed one by one, so a quoted value such as alt="src='a.png'" or a
+        # different attribute such as data-src is never mistaken for src.
+        if m.group(2).lower() != "src" or m.group(3) is None:
+            return m.group(0)
+        dq, sq, bare = m.group(4), m.group(5), m.group(6)
+        value = dq if dq is not None else (sq if sq is not None else bare)
+        new = resolve(value)
+        if not new:
+            return m.group(0)
+        q = '"' if dq is not None else ("'" if sq is not None else "")
+        return m.group(1) + m.group(2) + m.group(3) + q + new + q
+
+    def img_tag_sub(t):
+        tag = t.group(0)
+        head_end = re.match(r"<img\b", tag, re.I).end()
+        return tag[:head_end] + _HTML_ATTR.sub(attr_sub, tag[head_end:])
+
+    out = []
+    for text, prot in pieces:
+        if not prot:
+            text = _MD_IMAGE.sub(image_sub, text)
+            text = _MD_REF_DEF.sub(def_sub, text)
+            text = _HTML_IMG.sub(img_tag_sub, text)
+        out.append(text)
+    return "".join(out)
+
+
+def unique_base(base):
+    """Return `base`, or `base_2`, `base_3`... so that an earlier run's
+    .md / .docx / _images folder is never overwritten."""
+    def taken(b):
+        return any(os.path.exists(x) for x in (f"{b}.md", f"{b}.docx", f"{b}_images"))
+    if not taken(base):
+        return base
+    n = 2
+    while taken(f"{base}_{n}"):
+        n += 1
+    return f"{base}_{n}"
+
+
 class ImagePreviewDialog(QDialog):
     def __init__(self, image_paths, parent=None):
         super().__init__(parent)
@@ -98,6 +293,7 @@ class RequestWorker(QObject):
     error = Signal(str)
     status_update = Signal(str)
     completed_all = Signal()
+    outcome = Signal(str)   # completed | completed_with_issues | cancelled | failed
     issues_report = Signal(list)
 
     def __init__(self, api_key, model_name, prompt_text, image_paths, file_paths,
@@ -136,6 +332,11 @@ class RequestWorker(QObject):
         
         # STOP FLAG
         self._is_cancelled = False
+        self._group = None   # results of the group (images / one PDF) being processed
+        self._clock = time.monotonic   # replaceable in tests
+
+    POLL_DEADLINE_S = 600   # how long to wait for one provider job to finish
+    POLL_STALL_S = 90       # stop waiting after this long without a valid status response
 
     def cancel(self):
         """Called by the UI thread to stop processing"""
@@ -303,10 +504,143 @@ class RequestWorker(QObject):
         self.status_update.emit(f"... PDF processed. Resulting in {len(images)} image slices.")
         return images
 
+    def _get_with_retries(self, url, what, headers=None, tries=3, timeout=(10, 60),
+                          max_bytes=MAX_RESULT_BYTES, max_seconds=300):
+        """GET a result file, streaming it with a size and time limit. Transient failures are
+        retried on the SAME url (a document is never re-uploaded because a download failed)."""
+        last = None
+        deadline = self._clock() + max_seconds          # covers connecting, headers, body and all retries
+        for attempt in range(1, tries + 1):
+            self.check_cancelled()
+            left = deadline - self._clock()
+            if left <= 0:
+                break
+            resp = None
+            try:
+                resp = requests.get(url, headers=headers, stream=True,
+                                    timeout=(min(timeout[0], left), min(timeout[1], left)))
+                resp.raise_for_status()
+                declared = str(resp.headers.get("Content-Length", ""))
+                if declared.isdigit() and int(declared) > max_bytes:
+                    raise NoRetryError(f"{what} is too large ({int(declared) // (1024 * 1024)} MB; limit {max_bytes // (1024 * 1024)} MB).")
+                chunks, total = [], 0
+                for chunk in resp.iter_content(65536):
+                    total += len(chunk)
+                    if total > max_bytes:
+                        raise NoRetryError(f"{what} is larger than the {max_bytes // (1024 * 1024)} MB limit.")
+                    if self._clock() > deadline:
+                        raise requests.Timeout(f"{what} download exceeded {max_seconds} s")
+                    chunks.append(chunk)
+                return _Fetched(b"".join(chunks), resp.headers, resp.status_code)
+            except NoRetryError:
+                raise
+            except requests.HTTPError as e:
+                code = e.response.status_code if e.response is not None else 0
+                if 400 <= code < 500:
+                    raise NoRetryError(f"{what}: HTTP {code}")
+                last = e
+            except requests.RequestException as e:
+                last = e
+            finally:
+                if resp is not None:
+                    try: resp.close()
+                    except Exception: pass
+            if attempt < tries:
+                self.sleep_with_check(2 * attempt)
+        raise NoRetryError(f"{what} could not be downloaded within {max_seconds} s / {tries} attempts "
+                           f"({type(last).__name__ if last else 'time limit'})")
+
+    def _save_figure(self, folder, rel_name, data):
+        """Save one figure inside `folder`; returns the relative path actually used, or None.
+        Unsafe names are sanitized, symlinks are never followed, nothing is overwritten
+        (a different file with the same name gets a _2, _3 suffix)."""
+        rel = safe_relpath(rel_name)
+        if not rel:
+            return None
+        parts = rel.split("/")
+        os.makedirs(folder, exist_ok=True)
+        try:
+            if _USE_DIR_FD:
+                return self._save_figure_posix(folder, parts, data)
+            return self._save_figure_portable(folder, parts, data)
+        except OSError:
+            return None
+
+    def _save_figure_posix(self, folder, parts, data):
+        dir_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+        opened = [os.open(folder, dir_flags)]          # fails if the folder itself is a symlink
+        try:
+            for comp in parts[:-1]:
+                try:
+                    os.mkdir(comp, 0o777, dir_fd=opened[-1])
+                except FileExistsError:
+                    pass
+                opened.append(os.open(comp, dir_flags, dir_fd=opened[-1]))   # fails on a symlink
+            stem, ext = os.path.splitext(parts[-1])
+            name, n = parts[-1], 1
+            while True:
+                try:
+                    fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o666, dir_fd=opened[-1])
+                except FileExistsError:
+                    try:
+                        rfd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=opened[-1])
+                        with os.fdopen(rfd, "rb") as f:
+                            same = f.read(len(data) + 1) == data
+                    except OSError:
+                        same = False
+                    if same:
+                        return "/".join(parts[:-1] + [name])
+                    n += 1
+                    name = f"{stem}_{n}{ext}"
+                    continue
+                with os.fdopen(fd, "wb") as f:
+                    f.write(data)
+                return "/".join(parts[:-1] + [name])
+        finally:
+            for fd in opened:
+                try: os.close(fd)
+                except OSError: pass
+
+    def _save_figure_portable(self, folder, parts, data):
+        """Fallback where directory file descriptors are unavailable (Windows)."""
+        root = os.path.realpath(folder)
+        if os.path.islink(folder):
+            return None
+        cur = root
+        for comp in parts[:-1]:
+            cur = os.path.join(cur, comp)
+            if os.path.islink(cur):
+                return None
+            os.makedirs(cur, exist_ok=True)
+            if os.path.commonpath([root, os.path.realpath(cur)]) != root:
+                return None
+        stem, ext = os.path.splitext(parts[-1])
+        name, n = parts[-1], 1
+        while True:
+            target = os.path.join(cur, name)
+            if os.path.islink(target):
+                return None
+            try:
+                with open(target, "xb") as f:
+                    f.write(data)
+                return "/".join(parts[:-1] + [name])
+            except FileExistsError:
+                try:
+                    with open(target, "rb") as f:
+                        same = f.read(len(data) + 1) == data
+                except OSError:
+                    same = False
+                if same:
+                    return "/".join(parts[:-1] + [name])
+                n += 1
+                name = f"{stem}_{n}{ext}"
+
     def download_extracted_images(self, image_list, save_base_name):
+        """Downloads figures; returns {name given by the provider: relative path saved}."""
         self.check_cancelled()
+        mapping = {}
         if not image_list:
-            return
+            return mapping
 
         folder_path = f"{save_base_name}_images"
         os.makedirs(folder_path, exist_ok=True)
@@ -325,20 +659,81 @@ class RequestWorker(QObject):
                     items.append((f"img_{idx}.jpg", item))
 
         for img_name, img_url in items:
-            if img_url:
-                try:
-                    self.status_update.emit(f"⬇️ Downloading figure: {img_name}...")
-                    img_data = requests.get(img_url, timeout=15).content
-                    
-                    full_img_path = os.path.join(folder_path, img_name)
-                    os.makedirs(os.path.dirname(full_img_path), exist_ok=True)
-                    
-                    with open(full_img_path, "wb") as f:
-                        f.write(img_data)
-                except Exception as e:
-                    self.status_update.emit(f"⚠️ Failed to download {img_name}: {e}")
+            if not img_url:
+                continue
+            try:
+                self.status_update.emit(f"⬇️ Downloading figure: {img_name}...")
+                resp = self._get_with_retries(img_url, f"figure {img_name}", timeout=(10, 30),
+                                              max_bytes=MAX_FIGURE_BYTES, max_seconds=60)
+                ctype = resp.headers.get("Content-Type", "").lower()
+                if ctype.startswith(("text/", "application/json", "application/xml")):
+                    raise Exception(f"the server returned {ctype}, not an image")
+                actual = self._save_figure(folder_path, img_name, resp.content)
+                if actual is None:
+                    raise Exception("unusable file name")
+                mapping[img_name] = actual
+            except Exception as e:
+                if "manually stopped" in str(e):
+                    raise
+                self.status_update.emit(f"⚠️ Failed to download {img_name}: {e}")
+        return mapping
 
-    def autosave_docx(self, md_text, save_base_name):
+    def _native_pdf_bytes(self, pdf_path):
+        """The PDF to upload in Native mode. When a page range is selected, only those
+        pages are uploaded (cut locally); otherwise the file is sent unchanged."""
+        with open(pdf_path, "rb") as f:
+            whole = f.read()
+        if self.ALL_PAGES:
+            return whole
+        doc = pymupdf.open(pdf_path)
+        try:
+            n = len(doc)
+            start = max(0, self.START_PAGE - 1)
+            end = min(n - 1, self.END_PAGE - 1)
+            if start > end:
+                raise Exception(f"Page range {self.START_PAGE}-{self.END_PAGE} is outside this PDF ({n} pages).")
+            if start == 0 and end == n - 1:
+                return whole
+            part = pymupdf.open()
+            try:
+                part.insert_pdf(doc, from_page=start, to_page=end)
+                data = part.tobytes(garbage=3, deflate=True)
+            finally:
+                part.close()
+            self.status_update.emit(f"✂️ Native mode: sending only pages {start + 1}-{end + 1} of {n}.")
+            return data
+        finally:
+            doc.close()
+
+    def _reserve_base(self, base):
+        """Pick output names that do not collide with an earlier run, and start a new result group."""
+        new_base = unique_base(base)
+        if new_base != base:
+            self.status_update.emit(f"ℹ️ An earlier result exists - saving this run as: {os.path.basename(new_base)}.*")
+        self._group = None
+        return new_base
+
+    def _set_group(self, base, text, label):
+        self._group = {"base": base, "text": text, "label": label, "saved": False}
+
+    def _autosave_group(self, issues_found):
+        """Write the .md (and optional .docx) for the current group. Safe to call twice:
+        used after a normal finish and, on Stop or error, to keep completed batches."""
+        g = self._group
+        if not g or g["saved"] or not g["text"].strip():
+            return
+        g["saved"] = True
+        md_path = f"{g['base']}.md"
+        try:
+            with open(md_path, "w", encoding="utf-8") as f:
+                f.write(g["text"])
+            self.status_update.emit(f"✅ 💾 Auto-saved Markdown to: {md_path}")
+        except Exception as e:
+            self.status_update.emit(f"❌ Failed to auto-save {g['label']}: {str(e)}")
+            issues_found.append(f"{g['label']}: Auto-save Failed ({str(e)})")
+        self.autosave_docx(g["text"], g["base"], g["label"], issues_found)
+
+    def autosave_docx(self, md_text, save_base_name, label, issues_found):
         """Optional: also write a direction-aware Word file next to the auto-saved .md."""
         if not self.AUTOSAVE_DOCX:
             return
@@ -348,6 +743,7 @@ class RequestWorker(QObject):
             self.status_update.emit(f"✅ 📝 Auto-saved Word to: {out_docx_path}")
         except Exception as e:
             self.status_update.emit(f"❌ Failed to auto-save Word: {str(e)}")
+            issues_found.append(f"{label}: Word auto-save Failed ({str(e)})")
 
     def parse_paddle_response(self, data, save_base_name=None):
         self.check_cancelled()
@@ -355,19 +751,25 @@ class RequestWorker(QObject):
             results = data["result"]["layoutParsingResults"]
             extracted =[]
             for res in results:
+                page_md = None
+                figure_map = {}
                 if "markdown" in res:
                     if "text" in res["markdown"]:
-                        extracted.append(res["markdown"]["text"])
+                        page_md = res["markdown"]["text"]
                     
                     if self.DOWNLOAD_FIGURES and "images" in res["markdown"] and save_base_name:
                         image_urls = res["markdown"]["images"] 
                         if image_urls:
-                            self.download_extracted_images(image_urls, save_base_name)
+                            figure_map.update(self.download_extracted_images(image_urls, save_base_name))
                 
                 if self.DOWNLOAD_FIGURES and "outputImages" in res and save_base_name:
                     out_images = res["outputImages"]
                     if out_images:
-                         self.download_extracted_images(out_images, save_base_name)
+                         figure_map.update(self.download_extracted_images(out_images, save_base_name))
+                
+                if page_md is not None:
+                    extracted.append(rewrite_figure_links(
+                        page_md, figure_map, os.path.basename(save_base_name) + "_images"))
                             
             if extracted:
                 return "\n\n".join(extracted)
@@ -424,33 +826,159 @@ class RequestWorker(QObject):
                 found.extend(self._extract_mineru_markdown(item))
         return found
 
+    def _read_zip_member(self, zf, info, limit):
+        """Read one archive member, capping the bytes actually decompressed (not just the declared size)."""
+        chunks, total = [], 0
+        with zf.open(info) as f:
+            while True:
+                chunk = f.read(65536)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > limit:
+                    raise NoRetryError(f"'{info.filename}' in the MinerU archive is larger than the {limit // (1024 * 1024)} MB limit.")
+                chunks.append(chunk)
+        return b"".join(chunks)
+
     def fetch_mineru_result(self, zip_url, save_base_name):
         self.check_cancelled()
         self.status_update.emit("... 📥 Downloading and extracting MinerU ZIP results...")
-        resp = requests.get(zip_url, timeout=120)
-        resp.raise_for_status()
-        
-        zf = zipfile.ZipFile(io.BytesIO(resp.content))
-        md_content = ""
-        
-        for file_info in zf.infolist():
-            if file_info.filename.endswith(".md"):
-                md_content = zf.read(file_info.filename).decode("utf-8")
-                break
-                
-        if self.DOWNLOAD_FIGURES and save_base_name:
-            folder_path = f"{save_base_name}_images"
-            os.makedirs(folder_path, exist_ok=True)
-            for file_info in zf.infolist():
-                if file_info.filename.lower().endswith(('.png', '.jpg', '.jpeg', '.bmp', '.svg')):
-                    img_data = zf.read(file_info.filename)
-                    base_name = os.path.basename(file_info.filename)
-                    if base_name:
-                        out_path = os.path.join(folder_path, base_name)
-                        with open(out_path, "wb") as f:
-                            f.write(img_data)
-                            
-        return md_content
+        try:
+            data = self._get_with_retries(zip_url, "MinerU result ZIP", timeout=(10, 180),
+                                          max_bytes=MAX_ZIP_BYTES, max_seconds=600).content
+        except NoRetryError as e:
+            raise NoRetryError(f"{e} MinerU had already finished, so the files were not re-uploaded.")
+        try:
+            zf = zipfile.ZipFile(io.BytesIO(data))
+            infos = zf.infolist()
+            if len(infos) > MAX_ZIP_ENTRIES:
+                raise NoRetryError(f"The MinerU archive has {len(infos)} entries (limit {MAX_ZIP_ENTRIES}).")
+            md_content = ""
+            for info in infos:
+                if info.filename.endswith(".md"):
+                    if info.file_size > MAX_MD_BYTES:
+                        raise NoRetryError(f"The Markdown file in the MinerU archive is larger than {MAX_MD_BYTES // (1024 * 1024)} MB.")
+                    md_content = self._read_zip_member(zf, info, MAX_MD_BYTES).decode("utf-8")
+                    break
+
+            if self.DOWNLOAD_FIGURES and save_base_name:
+                folder_path = f"{save_base_name}_images"
+                os.makedirs(folder_path, exist_ok=True)
+                figure_map, total = {}, 0
+                for info in infos:
+                    if not info.filename.lower().endswith(('.png', '.jpg', '.jpeg', '.bmp', '.svg')):
+                        continue
+                    if info.file_size > MAX_FIGURE_BYTES or total + info.file_size > MAX_ZIP_TOTAL:
+                        self.status_update.emit(f"⚠️ Skipped oversized or excess figure: {info.filename}")
+                        continue
+                    try:
+                        blob = self._read_zip_member(zf, info, MAX_FIGURE_BYTES)
+                    except NoRetryError as e:
+                        self.status_update.emit(f"⚠️ {e}")
+                        continue
+                    total += len(blob)
+                    actual = self._save_figure(folder_path, info.filename, blob)
+                    if actual:
+                        figure_map[info.filename] = actual
+                md_content = rewrite_figure_links(md_content, figure_map, os.path.basename(save_base_name) + "_images")
+            return md_content
+        except NoRetryError:
+            raise
+        except (zipfile.BadZipFile, UnicodeDecodeError, RuntimeError, OSError, EOFError, ValueError) as e:
+            raise NoRetryError(f"The MinerU result could not be read ({type(e).__name__}). "
+                               "MinerU had already finished, so the files were not re-uploaded.")
+
+    # ---- polling helpers shared by Baidu and MinerU ------------------------------------------------
+    def _new_poll_clock(self):
+        now = self._clock()
+        return {"deadline": now + self.POLL_DEADLINE_S, "last_ok": now}
+
+    def _poll_request(self, url, headers, st, provider, job_id, validate):
+        """One GET of a job-status endpoint. Returns the parsed JSON when the response is a valid
+        answer for this job, None on a transient problem. A request is never started once the job
+        deadline or the no-valid-answer limit has been reached, and its timeouts never exceed the
+        time left before either."""
+        now = self._clock()
+        until_deadline = st["deadline"] - now
+        until_stall = st["last_ok"] + self.POLL_STALL_S - now
+        if until_deadline <= 0:
+            raise self._poll_deadline_error(provider, job_id)
+        if until_stall <= 0:
+            raise self._poll_stall_error(provider, job_id, now - st["last_ok"])
+        remaining = min(until_deadline, until_stall)
+        payload = None
+        try:
+            r = requests.get(url, headers=headers, timeout=(min(10, remaining), min(30, remaining)))
+            payload = r.json() if r.status_code == 200 else None
+        except (requests.RequestException, ValueError):
+            payload = None
+        if isinstance(payload, dict) and validate(payload):
+            st["last_ok"] = self._clock()
+            return payload
+        self.status_update.emit(f"... ⚠️ No valid status from {provider} yet; still trying...")
+        if self._clock() - st["last_ok"] >= self.POLL_STALL_S:
+            raise self._poll_stall_error(provider, job_id, self._clock() - st["last_ok"])
+        return None
+
+    def _poll_stall_error(self, provider, job_id, stalled):
+        return NoRetryError(f"Lost contact with {provider} for {int(stalled)} s while waiting for job {job_id}. "
+                            "It may still finish there; it was not re-uploaded.",
+                            job_id=job_id, remote_may_continue=True)
+
+    def _poll_deadline_error(self, provider, job_id):
+        return NoRetryError(f"{provider} job {job_id} did not finish within {self.POLL_DEADLINE_S // 60} minutes. "
+                            "It may still complete there; it was not resubmitted.",
+                            job_id=job_id, remote_may_continue=True)
+
+    # ---- MinerU --------------------------------------------------------------------------------------
+    def _mineru_file_state(self, poll_url, headers, fname):
+        """Ask MinerU what it has recorded for one file of the batch. Returns the state or None."""
+        try:
+            r = requests.get(poll_url, headers=headers, timeout=(10, 20))
+            rows = (r.json().get("data") or {}).get("extract_result") or []
+            if isinstance(rows, dict):
+                rows = [rows]
+            for row in rows:
+                if row.get("file_name") == fname or len(rows) == 1:
+                    return str(row.get("state", "")).lower() or None
+        except (requests.RequestException, ValueError, AttributeError):
+            pass
+        return None
+
+    def _mineru_upload(self, put_url, fbytes, fname, batch_id, poll_url, headers, uploaded_any):
+        """PUT one file to its presigned URL. A timeout can happen AFTER the server got the whole
+        file, so on any doubt the batch is asked what it received instead of creating a new batch."""
+        for attempt in range(1, 4):
+            self.check_cancelled()
+            try:
+                r = requests.put(put_url, data=fbytes, timeout=(10, 300))
+                r.raise_for_status()
+                return
+            except requests.HTTPError as e:
+                code = e.response.status_code if e.response is not None else 0
+                if 400 <= code < 500:
+                    if uploaded_any:
+                        raise NoRetryError(f"MinerU refused the upload of {fname} (HTTP {code}) after an earlier file of "
+                                           "this batch was uploaded, so the batch was not recreated.",
+                                           job_id=batch_id, remote_may_continue=True)
+                    raise Exception(f"MinerU refused the upload (HTTP {code})")   # nothing was received: a new batch is safe
+            except requests.RequestException:
+                pass
+            self.status_update.emit(f"... ⚠️ Upload of {fname} did not complete cleanly; asking MinerU what it received...")
+            self.sleep_with_check(3)
+            state = self._mineru_file_state(poll_url, headers, fname)
+            if state in ("pending", "running", "converting", "done"):
+                self.status_update.emit(f"... ✅ MinerU already has {fname} (state: {state}).")
+                return
+            if state == "failed":
+                raise NoRetryError(f"MinerU reports {fname} as failed.", job_id=batch_id, remote_may_continue=False)
+            if state != "waiting-file":
+                raise NoRetryError(f"Could not confirm whether MinerU received {fname}. It was not uploaded again "
+                                   "to a new batch; check your MinerU dashboard, then run again if needed.",
+                                   job_id=batch_id, remote_may_continue=True)
+            # Confirmed: still waiting for the file. Re-sending to the SAME presigned URL is safe.
+        raise NoRetryError(f"Upload of {fname} to MinerU could not be completed after 3 attempts.",
+                           job_id=batch_id, remote_may_continue=True)
 
     def process_mineru_batch(self, file_tuples, save_base_name=None):
         self.check_cancelled()
@@ -471,79 +999,106 @@ class RequestWorker(QObject):
         }
         
         self.status_update.emit("... 🚀 Requesting MinerU batch upload URLs...")
-        res = requests.post(url_batch, headers=headers, json=data)
+        res = requests.post(url_batch, headers=headers, json=data, timeout=(10, 60))
+        if 400 <= res.status_code < 500 and res.status_code != 429:
+            raise NoRetryError(f"MinerU rejected the request (HTTP {res.status_code}): {res.text[:200]}")
         res.raise_for_status()
         res_json = res.json()
+        if not isinstance(res_json, dict):
+            raise Exception("MinerU Request Error: unexpected response format")   # no upload happened: a retry is safe
         
         if res_json.get("code") != 0:
             raise Exception(f"MinerU Request Error: {res_json.get('msg')}")
             
-        batch_id = res_json["data"]["batch_id"]
-        urls = res_json["data"]["file_urls"]
+        data_obj = res_json.get("data") if isinstance(res_json.get("data"), dict) else {}
+        batch_id = data_obj.get("batch_id")
+        urls = data_obj.get("file_urls")
+        if not (isinstance(batch_id, str) and batch_id.strip()):
+            raise Exception("MinerU Request Error: the response has no batch ID")   # nothing was created: a retry is safe
+        if not (isinstance(urls, list) and len(urls) >= len(file_tuples)):
+            raise NoRetryError(f"MinerU created batch {batch_id} but returned no usable upload links. No file was "
+                               "uploaded, so nothing is processing; not retried because the response is malformed.",
+                               job_id=batch_id, remote_may_continue=False)
         
-        for i, (fname, fbytes) in enumerate(file_tuples):
-            self.check_cancelled()
-            self.status_update.emit(f"... 📤 Uploading {fname} to MinerU...")
-            upload_res = requests.put(urls[i], data=fbytes, timeout=120)
-            upload_res.raise_for_status()
-            
+        # From here on a batch exists on MinerU's side: nothing below may start a new one.
+        try:
+            return self._mineru_after_batch(batch_id, urls, file_tuples, save_base_name)
+        except NoRetryError:
+            raise
+        except Exception as e:
+            if "manually stopped" in str(e):
+                raise
+            raise NoRetryError(f"MinerU batch {batch_id}: {type(e).__name__}: {e}",
+                               job_id=batch_id, remote_may_continue=True)
+
+    def _mineru_after_batch(self, batch_id, urls, file_tuples, save_base_name):
         poll_url = f"https://mineru.net/api/v4/extract-results/batch/{batch_id}"
-        self.status_update.emit(f"... ⏳ Waiting for MinerU VLM extraction (Batch: {batch_id})...")
-        
         poll_headers = {"Authorization": f"Bearer {self.api_key}"}
-        
-        for _ in range(120): # Max 10 minutes timeout
-            self.sleep_with_check(5) # Responsive sleep
-            poll_res = requests.get(poll_url, headers=poll_headers, timeout=30)
-            if poll_res.status_code != 200:
+
+        uploaded_any = False
+        for i, (fname, fbytes) in enumerate(file_tuples):
+            self.status_update.emit(f"... 📤 Uploading {fname} to MinerU...")
+            self._mineru_upload(urls[i], fbytes, fname, batch_id, poll_url, poll_headers, uploaded_any)
+            uploaded_any = True
+
+        self.status_update.emit(f"... ⏳ Waiting for MinerU VLM extraction (Batch: {batch_id})...")
+        valid = lambda pl: pl.get("code") == 0 and isinstance(pl.get("data"), dict) \
+            and pl["data"].get("batch_id", batch_id) == batch_id
+        st = self._new_poll_clock()
+        while True:
+            remaining = st["deadline"] - self._clock()
+            if remaining <= 0:
+                raise self._poll_deadline_error("MinerU", batch_id)
+            self.sleep_with_check(min(5, remaining)) # Responsive sleep
+            poll_json = self._poll_request(poll_url, poll_headers, st, "MinerU", batch_id, valid)
+            if poll_json is None:
                 continue
-                
-            poll_json = poll_res.json()
-            if poll_json.get("code") != 0:
-                raise Exception(f"MinerU Polling Error: {poll_json.get('msg')}")
-                
-            data_obj = poll_json.get("data", {})
-            results_array = data_obj.get("extract_result",[])
-            
+
+            results_array = poll_json["data"].get("extract_result") or []
+            if isinstance(results_array, dict):
+                results_array = [results_array]
             if not results_array:
                 self.status_update.emit("... ⏳ MinerU server working... State: Preparing")
                 continue
                 
             all_done = True
-            failed_msgs =[]
-            combined_md =[]
-            
+            failed_msgs = []
             for item in results_array:
-                state = item.get("state", "unknown").lower()
+                state = str(item.get("state", "unknown")).lower()
                 if state in ["failed", "error"]:
-                    failed_msgs.append(f"{item.get('file_name', 'Unknown')}: {state}")
+                    failed_msgs.append(f"{item.get('file_name', 'Unknown')}: {item.get('err_msg') or state}")
                 elif state != "done":
                     all_done = False
                     self.status_update.emit(f"... ⏳ MinerU server working... State: {state}")
                     break 
                     
             if failed_msgs:
-                raise Exception(f"MinerU Task Failed: {', '.join(failed_msgs)}")
+                raise NoRetryError(f"MinerU reported a failure: {', '.join(failed_msgs)}. "
+                                   "Not retried automatically (a permanent error or a repeated charge is possible).",
+                                   job_id=batch_id, remote_may_continue=False)
                 
             if all_done:
                 self.check_cancelled()
                 self.status_update.emit("... ✅ MinerU extraction completed. Downloading ZIP...")
+                combined_md = []
                 for item in results_array:
                     zip_url = item.get("full_zip_url")
-                    if zip_url:
-                        md = self.fetch_mineru_result(zip_url, save_base_name)
-                        if md:
-                            combined_md.append(md)
+                    if not zip_url:
+                        raise NoRetryError(f"MinerU finished {item.get('file_name', 'a file')} but gave no download link.",
+                                           job_id=batch_id, remote_may_continue=False)
+                    md = self.fetch_mineru_result(zip_url, save_base_name)
+                    if md:
+                        combined_md.append(md)
                 return "\n\n".join(combined_md)
-                
-        raise Exception("MinerU Timeout: Processing took more than 10 minutes.")
 
     def process_baidu_async(self, file_data, file_name, save_base_name):
         self.check_cancelled()
         url = self.custom_url if self.custom_url else "https://paddleocr.aistudio-app.com/api/v2/ocr/jobs"
         headers = {"Authorization": f"bearer {self.api_key}"}
         
-        # Exact optional_payload for PaddleOCR-VL-1.6
+        # Exact optional_payload for PaddleOCR-VL-1.6.
+        # (The "Baidu Task" choice is intentionally not sent: the service only honours a
+        # prompt label with layout detection switched off, which changes page handling.)
         optional_payload = {
             "useDocOrientationClassify": False,
             "useDocUnwarping": False,
@@ -564,38 +1119,89 @@ class RequestWorker(QObject):
         job_id = None
         for submit_attempt in range(5):
             self.check_cancelled()
-            response = requests.post(url, headers=headers, data=data, files=files)
-            res_json = response.json() if response.status_code == 200 or response.text.startswith("{") else {}
+            try:
+                response = requests.post(url, headers=headers, data=data, files=files, timeout=(15, 180))
+            except requests.ConnectTimeout:
+                # The connection was never established, so nothing was sent: a bounded retry is safe.
+                raise Exception("Could not connect to Baidu (connection timed out)")
+            except requests.RequestException as e:
+                raise NoRetryError(
+                    f"Baidu did not give a clear answer to the submission ({type(e).__name__}). "
+                    "The job may have been accepted, so this item was skipped and not resubmitted automatically; "
+                    "check your Baidu dashboard, then run it again if needed.",
+                    remote_may_continue=True)
+            try:
+                res_json = response.json() if response.status_code == 200 or response.text.startswith("{") else {}
+            except ValueError:
+                res_json = None
+            if not isinstance(res_json, dict):
+                if response.status_code == 200:
+                    raise NoRetryError("Baidu answered the submission with an unreadable or unexpected response. The job "
+                                       "may have been accepted, so this item was skipped and not resubmitted "
+                                       "automatically; check your Baidu dashboard.", remote_may_continue=True)
+                res_json = {}
             
-            # Check for Queue Full (10010)
+            # Check for Queue Full (10010): Baidu says it did not take the job, so waiting and asking again is safe.
             if res_json.get("code") == 10010:
                 self.status_update.emit("... ⏳ Baidu queue is full (10010). Retrying submission in 6s...")
                 self.sleep_with_check(6)
                 continue
                 
+            if response.status_code == 429:
+                # Rate limited: the request was refused, so a bounded retry is safe.
+                raise Exception("HTTP 429 - Baidu rate limit")
             if response.status_code != 200:
-                raise Exception(f"HTTP {response.status_code} - Baidu Rejected: {response.text}")
+                if response.status_code < 500:
+                    # Bad credentials, invalid input, unsupported format: repeating will not help.
+                    raise NoRetryError(f"Baidu rejected the submission (HTTP {response.status_code}): {response.text[:300]}")
+                # 5xx: a gateway can fail after the service behind it accepted the job, and a POST is
+                # not idempotent, so resubmitting could create a duplicate.
+                raise NoRetryError(f"Baidu answered the submission with HTTP {response.status_code}. The job may have "
+                                   "been accepted, so this item was skipped and not resubmitted automatically; "
+                                   "check your Baidu dashboard, then run it again if needed.",
+                                   remote_may_continue=True)
                 
-            if "data" in res_json and "jobId" in res_json["data"]:
-                job_id = res_json["data"]["jobId"]
+            data_obj = res_json.get("data")
+            if isinstance(data_obj, dict) and isinstance(data_obj.get("jobId"), str) and data_obj["jobId"].strip():
+                job_id = data_obj["jobId"].strip()
                 break
+            if res_json.get("code") not in (None, 0):
+                raise NoRetryError(f"Baidu rejected the submission (code {res_json.get('code')}): "
+                                   f"{str(res_json.get('msg', res_json.get('message', '')))[:200]}")
+            raise NoRetryError("Baidu accepted the request but returned no usable job ID. The job may have been created, "
+                               "so this item was skipped and not resubmitted automatically; check your Baidu "
+                               "dashboard, then run it again if needed.", remote_may_continue=True)
                 
         if not job_id:
             raise Exception("Baidu submission failed: Queue remained full after multiple attempts.")
             
         self.status_update.emit(f"... ⏳ Job successfully submitted (ID: {job_id}). Polling server...")
         
-        jsonl_url = ""
+        # From here on Baidu holds the job: nothing below may submit it again.
+        try:
+            return self._baidu_after_submit(url, headers, job_id, save_base_name)
+        except NoRetryError:
+            raise
+        except Exception as e:
+            if "manually stopped" in str(e):
+                raise
+            raise NoRetryError(f"Baidu job {job_id}: {type(e).__name__}: {e}", job_id=job_id, remote_may_continue=True)
+
+    def _baidu_after_submit(self, url, headers, job_id, save_base_name):
         poll_url = f"{url}/{job_id}"
-        
-        for _ in range(120): # Max 10 minutes (120 * 5s)
-            self.sleep_with_check(5)
-            poll_res = requests.get(poll_url, headers=headers)
-            if poll_res.status_code != 200:
+        valid = lambda pl: isinstance(pl.get("data"), dict) and pl["data"].get("state") is not None \
+            and str(pl["data"].get("jobId", job_id)) == str(job_id)
+        jsonl_url = ""
+        st = self._new_poll_clock()
+        while True:
+            remaining = st["deadline"] - self._clock()
+            if remaining <= 0:
+                raise self._poll_deadline_error("Baidu", job_id)
+            self.sleep_with_check(min(5, remaining))
+            poll_data = self._poll_request(poll_url, headers, st, "Baidu", job_id, valid)
+            if poll_data is None:
                 continue
-                
-            poll_data = poll_res.json()
-            state = poll_data.get("data", {}).get("state", "unknown")
+            state = poll_data["data"].get("state")
             
             if state == 'pending':
                 self.status_update.emit("... ⏳ Baidu status: Job in queue (pending)...")
@@ -612,29 +1218,43 @@ class RequestWorker(QObject):
                     self.status_update.emit(f"... ✅ Baidu job finished. Extracted pages: {ep}")
                 except Exception:
                     self.status_update.emit("... ✅ Baidu job finished.")
-                jsonl_url = poll_data['data']['resultUrl']['jsonUrl']
+                try:
+                    jsonl_url = poll_data['data']['resultUrl']['jsonUrl']
+                except (KeyError, TypeError):
+                    jsonl_url = ""
+                if not jsonl_url:
+                    raise NoRetryError(f"Baidu finished job {job_id} but returned no result link.",
+                                       job_id=job_id, remote_may_continue=False)
                 break
             elif state == "failed":
-                raise Exception(f"Baidu Task Failed: {poll_data.get('data', {}).get('errorMsg', 'Unknown error')}")
-                
-        if not jsonl_url:
-            raise Exception("No JSONL URL returned from Baidu Async Job.")
+                raise NoRetryError(f"Baidu reported the job failed: {poll_data['data'].get('errorMsg', 'Unknown error')}. "
+                                   "Not retried automatically (a permanent error or a repeated charge is possible).",
+                                   job_id=job_id, remote_may_continue=False)
             
         self.check_cancelled()
         self.status_update.emit("... ⬇️ Downloading results from Baidu...")
-        jsonl_response = requests.get(jsonl_url)
-        jsonl_response.raise_for_status()
+        try:
+            jsonl_response = self._get_with_retries(jsonl_url, "Baidu result file", timeout=(10, 120),
+                                                    max_bytes=MAX_RESULT_BYTES, max_seconds=300)
+        except NoRetryError as e:
+            raise NoRetryError(f"{e} Baidu job {job_id} had finished, so it was not re-uploaded.",
+                               job_id=job_id, remote_may_continue=False)
         
-        lines = jsonl_response.text.strip().split('\n')
         full_text = []
-        
-        for line in lines:
-            line = line.strip()
-            if not line:
-                continue
-            page_text = self.parse_paddle_response(json.loads(line), save_base_name)
-            if page_text:
-                full_text.append(page_text)
+        try:
+            for line in jsonl_response.text.strip().split('\n'):
+                line = line.strip()
+                if not line:
+                    continue
+                page_text = self.parse_paddle_response(json.loads(line), save_base_name)
+                if page_text:
+                    full_text.append(page_text)
+        except Exception as e:
+            if "manually stopped" in str(e):
+                raise
+            raise NoRetryError(f"The Baidu result for job {job_id} could not be read ({type(e).__name__}). "
+                               "The job had finished, so it was not re-uploaded.",
+                               job_id=job_id, remote_may_continue=False)
                 
         return "\n\n".join(full_text)
 
@@ -673,6 +1293,8 @@ class RequestWorker(QObject):
 
     @Slot()
     def run(self):
+        issues_found = []
+        outcome = "failed"
         try:
             self.check_cancelled()
             client = None
@@ -718,9 +1340,12 @@ class RequestWorker(QObject):
                 self.status_update.emit("=== 🖼️ Processing Standalone Images ===")
                 
                 base_img_name = os.path.splitext(os.path.basename(self.image_paths[0]))[0] if self.image_paths else "images_extracted"
-                save_base_name = f"{base_img_name}_{engine_suffix}"
+                # Save next to the images (not in the process's working directory)
+                save_base_name = self._reserve_base(
+                    os.path.join(os.path.dirname(self.image_paths[0]), f"{base_img_name}_{engine_suffix}"))
                 
                 images_to_process =[]
+                slice_sources = []
                 for p in self.image_paths:
                     self.check_cancelled()
                     img = PIL.Image.open(p)
@@ -729,13 +1354,15 @@ class RequestWorker(QObject):
                     img_processed = self.process_single_image(img)
                     slices = self.split_image_into_columns(img_processed)
                     images_to_process.extend(slices)
+                    slice_sources.extend([os.path.basename(p)] * len(slices))
                 
                 if images_to_process:
                     jobs =[]
-                    image_batches = [images_to_process[i:i+actual_batch_size] 
-                                     for i in range(0, len(images_to_process), actual_batch_size)]
-                    for batch in image_batches: 
-                        jobs.append( {"type": "image_batch", "content": batch} )
+                    for start in range(0, len(images_to_process), actual_batch_size):
+                        names = list(dict.fromkeys(slice_sources[start:start + actual_batch_size]))
+                        label = names[0] if len(names) == 1 else f"{names[0]} … {names[-1]}"
+                        jobs.append({"type": "image_batch", "content": images_to_process[start:start + actual_batch_size],
+                                     "sources": label})
 
                     total_jobs = len(jobs)
                     images_full_text = ""
@@ -784,7 +1411,7 @@ class RequestWorker(QObject):
                                     img.save(buffer, format="JPEG")
                                     image_data = buffer.getvalue()
                                     
-                                    response = self.send_textin_request(image_data)
+                                    response = self.send_textin_request(image_data, f"image_page_{i+1}.jpg")
                                     if response.status_code != 200:
                                         error_msg = response.text[:250]
                                         raise Exception(f"HTTP {response.status_code} - Textin Error. Details: {error_msg}")
@@ -803,29 +1430,22 @@ class RequestWorker(QObject):
                             except Exception as api_error:
                                 if "manually stopped" in str(api_error):
                                     raise
-                                if attempt < MAX_RETRIES:
+                                if attempt < MAX_RETRIES and not isinstance(api_error, NoRetryError):
                                     self.status_update.emit(f"⚠️ Error on Item {i+1}. Retrying... ({attempt + 1}/{MAX_RETRIES})")
                                     self.sleep_with_check(RETRY_DELAY)
                                 else:
-                                    text_response = f"\n[⚠️ WARNING: Batch {i+1} Exception - {str(api_error)}]\n"
-                                    self.status_update.emit(f"❌ API Exception on Item {i+1}: {str(api_error)}")
-                                    issues_found.append(f"Images Batch {i+1}: API Exception ({str(api_error)})")
+                                    text_response = f"\n[⚠️ WARNING: Batch {i+1} ({job.get('sources', '')}) Exception - {describe_failure(api_error)}]\n"
+                                    self.status_update.emit(f"❌ API Exception on Item {i+1} ({job.get('sources', '')}): {describe_failure(api_error)}")
+                                    issues_found.append(f"Images Batch {i+1} ({job.get('sources', '')}): skipped - {describe_failure(api_error)}")
+                                    break   # give up on this item; do not retry or resubmit
 
                         images_full_text += str(text_response or "") + "\n\n"
+                        self._set_group(save_base_name, images_full_text, "Images")
                         self.finished.emit(f"--- OCR Result (Images Batch {i+1}/{total_jobs}) ---\n{text_response}")
                         if i < total_jobs - 1:
                             self.sleep_with_check(self.FREE_TIER_DELAY)
                             
-                    if images_full_text.strip():
-                        out_md_path = f"{save_base_name}.md"
-                        try:
-                            with open(out_md_path, "w", encoding="utf-8") as f:
-                                f.write(images_full_text)
-                            self.status_update.emit(f"✅ 💾 Auto-saved Markdown to: {out_md_path}")
-                            self.autosave_docx(images_full_text, save_base_name)
-                        except Exception as e:
-                            self.status_update.emit(f"❌ Failed to auto-save Images: {str(e)}")
-                            issues_found.append(f"Images: Auto-save Failed ({str(e)})")
+                    self._autosave_group(issues_found)
 
             # ==========================================
             # 2. PROCESS PDFs
@@ -837,7 +1457,7 @@ class RequestWorker(QObject):
                     pdf_name = os.path.basename(pdf_path)
                     
                     base_pdf_name = os.path.splitext(pdf_path)[0]
-                    save_base_name = f"{base_pdf_name}_{engine_suffix}"
+                    save_base_name = self._reserve_base(f"{base_pdf_name}_{engine_suffix}")
                     
                     # ✅ Initialize here to prevent UnboundLocalError
                     pdf_full_text = ""
@@ -846,8 +1466,7 @@ class RequestWorker(QObject):
                     
                     if self.engine in ["Baidu PaddleOCR-VL", "Textin", "MinerU"] and self.NATIVE_PDF:
                         self.status_update.emit(f"... 🚀 Sending Native PDF file to {self.engine} (bypassing local render)...")
-                        with open(pdf_path, "rb") as f:
-                            pdf_data = f.read()
+                        pdf_data = self._native_pdf_bytes(pdf_path)
                         
                         text_response = ""
                         for attempt in range(MAX_RETRIES + 1):
@@ -869,15 +1488,17 @@ class RequestWorker(QObject):
                             except Exception as api_error:
                                 if "manually stopped" in str(api_error):
                                     raise
-                                if attempt < MAX_RETRIES:
+                                if attempt < MAX_RETRIES and not isinstance(api_error, NoRetryError):
                                     self.status_update.emit(f"⚠️ Error on Native PDF {pdf_name}. Retrying... ({attempt + 1}/{MAX_RETRIES})")
                                     self.sleep_with_check(RETRY_DELAY)
                                 else:
-                                    text_response = f"\n[⚠️ WARNING: {pdf_name} Exception - {str(api_error)}]\n"
-                                    self.status_update.emit(f"❌ API Exception on Native PDF: {str(api_error)}")
-                                    issues_found.append(f"{pdf_name} (Native): API Exception ({str(api_error)})")
+                                    text_response = f"\n[⚠️ WARNING: {pdf_name} Exception - {describe_failure(api_error)}]\n"
+                                    self.status_update.emit(f"❌ API Exception on Native PDF: {describe_failure(api_error)}")
+                                    issues_found.append(f"{pdf_name} (Native): skipped - {describe_failure(api_error)}")
+                                    break   # give up on this item; do not retry or resubmit
 
                         pdf_full_text = str(text_response or "") + "\n\n"
+                        self._set_group(save_base_name, pdf_full_text, pdf_name)
                         self.finished.emit(f"--- OCR Result ({pdf_name} - Native PDF) ---\n{text_response}")
 
                     else:
@@ -890,7 +1511,7 @@ class RequestWorker(QObject):
                         actual_batch_size = self.IMAGE_BATCH_SIZE if self.engine == "Google Gemini" else 1
                         image_batches = [pdf_images[i:i+actual_batch_size] for i in range(0, len(pdf_images), actual_batch_size)]
                         for batch in image_batches: 
-                            jobs.append({"type": "image_batch", "content": batch})
+                            jobs.append({"type": "image_batch", "content": batch, "sources": pdf_name})
 
                         total_jobs = len(jobs)
                         
@@ -956,46 +1577,55 @@ class RequestWorker(QObject):
                                 except Exception as api_error:
                                     if "manually stopped" in str(api_error):
                                         raise
-                                    if attempt < MAX_RETRIES:
+                                    if attempt < MAX_RETRIES and not isinstance(api_error, NoRetryError):
                                         self.status_update.emit(f"⚠️ Error on Batch {i+1}. Retrying... ({attempt + 1}/{MAX_RETRIES})")
                                         self.sleep_with_check(RETRY_DELAY)
                                     else:
-                                        text_response = f"\n[⚠️ WARNING: Batch {i+1} Exception - {str(api_error)}]\n"
-                                        self.status_update.emit(f"❌ API Exception on Batch {i+1}: {str(api_error)}")
-                                        issues_found.append(f"{pdf_name} Batch {i+1}: API Exception ({str(api_error)})")
+                                        text_response = f"\n[⚠️ WARNING: Batch {i+1} ({job.get('sources', '')}) Exception - {describe_failure(api_error)}]\n"
+                                        self.status_update.emit(f"❌ API Exception on Batch {i+1}: {describe_failure(api_error)}")
+                                        issues_found.append(f"{pdf_name} Batch {i+1}: skipped - {describe_failure(api_error)}")
+                                        break   # give up on this item; do not retry or resubmit
 
                             pdf_full_text += str(text_response or "") + "\n\n"
+                            self._set_group(save_base_name, pdf_full_text, pdf_name)
                             self.finished.emit(f"--- OCR Result ({pdf_name} - Batch {i+1}/{total_jobs}) ---\n{text_response}")
                             
                             if i < total_jobs - 1 or pdf_idx < total_pdfs - 1:
                                 self.sleep_with_check(self.FREE_TIER_DELAY)
 
-                    # 💡 Auto-save to Markdown
-                    out_md_path = f"{save_base_name}.md"
-                    try:
-                        with open(out_md_path, "w", encoding="utf-8") as f:
-                            f.write(pdf_full_text)
-                        self.status_update.emit(f"✅ 💾 Auto-saved Markdown to: {out_md_path}")
-                        self.autosave_docx(pdf_full_text, save_base_name)
-                    except Exception as e:
-                        self.status_update.emit(f"❌ Failed to auto-save {pdf_name}: {str(e)}")
-                        issues_found.append(f"{pdf_name}: Auto-save Failed ({str(e)})")
+                    # 💡 Auto-save to Markdown (+ optional Word)
+                    self._autosave_group(issues_found)
 
             if not self.image_paths and not self.file_paths:
                 raise Exception("No images or PDF found for OCR processing.")
                 
             self.status_update.emit(f"✅ All OCR tasks completed.")
-            self.issues_report.emit(issues_found)  
+            outcome = "completed_with_issues" if issues_found else "completed"
+            self.issues_report.emit(issues_found)
             
         except Exception as critical_error: 
-            self.error.emit(f"Task Halted: {critical_error}")
+            # Keep whatever batches finished before the Stop / error.
+            self._autosave_group(issues_found)
+            if "manually stopped" in str(critical_error):
+                outcome = "cancelled"
+                self.status_update.emit("🛑 Stopped by user. Results of completed batches were saved.")
+                if issues_found:
+                    self.issues_report.emit(issues_found)
+            else:
+                outcome = "failed"
+                self.error.emit(f"Task Halted: {critical_error}")
         finally: 
+            self.outcome.emit(outcome)
             self.completed_all.emit()
 
 # --- (3. Main Window) ---
 class GeminiApp(QMainWindow):
     def __init__(self):
         super().__init__()
+        self._job_running = False
+        self._last_outcome = "completed"
+        self._engine_keys = {0: "", 1: "", 2: "", 3: ""}   # one API key per engine
+        self._active_engine_idx = None
         self.setWindowTitle("Multi-Engine AI OCR V3.2 By (Shawky Nasr) shawkynasr@126.com")
         self.setGeometry(100, 100, 1200, 800)
         self.setLayoutDirection(Qt.LeftToRight) 
@@ -1111,10 +1741,15 @@ class GeminiApp(QMainWindow):
         self.custom_url_input.setPlaceholderText("https://paddleocr.aistudio-app.com/api/v2/ocr/jobs")
         url_lay.addWidget(self.custom_url_input)
         tsk_lay = QHBoxLayout()
-        tsk_lay.addWidget(QLabel("🤖 Baidu Task:"))
+        baidu_task_label = QLabel("🤖 Baidu Task:")
+        tsk_lay.addWidget(baidu_task_label)
         self.baidu_prompt_combo = QComboBox()
         self.baidu_prompt_combo.addItems(["ocr", "table", "formula", "chart"])
         tsk_lay.addWidget(self.baidu_prompt_combo)
+        # Hidden on purpose: this choice is not sent to Baidu (see process_baidu_async), so
+        # showing it would suggest a feature that does nothing. Re-enable once it is verified.
+        baidu_task_label.setVisible(False)
+        self.baidu_prompt_combo.setVisible(False)
         baidu_layout.addLayout(url_lay)
         baidu_layout.addLayout(tsk_lay)
 
@@ -1414,6 +2049,14 @@ class GeminiApp(QMainWindow):
 
     @Slot()
     def toggle_engine_ui(self):
+        # Keep API keys separate per engine, so a key typed for one provider is never
+        # sent to another when the engine selection changes.
+        new_idx = self.engine_combo.currentIndex()
+        prev_idx = self._active_engine_idx
+        if prev_idx is not None and prev_idx != new_idx:
+            self._engine_keys[prev_idx] = self.api_key_input.text()
+            self.api_key_input.setText(self._engine_keys.get(new_idx, ""))
+        self._active_engine_idx = new_idx
         idx = self.engine_combo.currentIndex()
         is_gemini = (idx == 0)
         is_baidu = (idx == 1)
@@ -1462,8 +2105,6 @@ class GeminiApp(QMainWindow):
         settings = {
             "engine_index": self.engine_combo.currentIndex(),
             "baidu_prompt": self.baidu_prompt_combo.currentIndex(),
-            "api_key": self.api_key_input.text().strip(),
-            "secret_code": self.secret_code_input.text().strip(),
             "custom_url": self.custom_url_input.text().strip(),
             "proxy": self.proxy_input.text().strip(),
             "model_index": self.model_combo.currentIndex(),
@@ -1482,6 +2123,15 @@ class GeminiApp(QMainWindow):
             "download_figures": self.download_figures_checkbox.isChecked(),
             "autosave_docx": self.autosave_docx_checkbox.isChecked()
         }
+        answer = QMessageBox.question(
+            self, "Include credentials?",
+            "Also save the API key and secret code in this file?\n\n"
+            "They would be stored as plain text, readable by anyone with the file. "
+            "Recommended: No.",
+            QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+        if answer == QMessageBox.Yes:
+            settings["api_key"] = self.api_key_input.text().strip()
+            settings["secret_code"] = self.secret_code_input.text().strip()
         try:
             with open(file_path, "w", encoding="utf-8") as f:
                 json.dump(settings, f, indent=4, ensure_ascii=False)
@@ -1553,14 +2203,15 @@ class GeminiApp(QMainWindow):
         if not file_path: return
         try:
             lower = file_path.lower()
-            if lower.endswith('.csv'): self.save_as_csv(text_to_save, file_path)
+            saved_path = file_path
+            if lower.endswith('.csv'): saved_path = self.save_as_csv(text_to_save, file_path)
             elif lower.endswith('.docx') or selected_filter.startswith("Word"):
                 if not lower.endswith('.docx'): file_path += '.docx'
                 self.save_as_docx(text_to_save, file_path)
             elif selected_filter.startswith("Markdown - RTL"):
                 self.save_as_text(prepare_markdown(strip_ui_decorations(text_to_save), mode="html"), file_path)
             else: self.save_as_text(text_to_save, file_path)
-            self.append_to_log(f"Result saved to: {file_path}")
+            self.append_to_log(f"Result saved to: {saved_path}")
         except Exception as e: self.append_to_log(f"ERROR: Save failed - {e}")
 
     def save_as_docx(self, text, path):
@@ -1582,17 +2233,20 @@ class GeminiApp(QMainWindow):
         self.status_bar.showMessage(f"✅ Saved as text in: {path}", 5000)
 
     def save_as_csv(self, markdown_text, path):
+        """Returns the path that was actually written: the .csv, or the .txt fallback."""
         try:
-            lines = markdown_text.strip().split('\n'); table_lines =[line.strip() for line in lines if line.strip().startswith('|') and line.strip().endswith('|')]
-            if not table_lines: raise Exception("No Markdown table found")
-            data = [[c.strip() for c in line.strip('|').split('|')] for line in table_lines]
-            if len(data) > 1 and all(c.replace('-', '').strip() == '' for c in data[1]): header, rows = data[0], data[2:]
-            else: header, rows = data[0], data[1:]
-            df = pd.DataFrame(rows, columns=header)
-            df.to_csv(path, index=False, encoding='utf-8-sig'); self.status_bar.showMessage(f"✅ Saved as Table (CSV) in: {path}", 5000)
+            rows = markdown_tables_for_csv(markdown_text)
+            if not rows: raise Exception("No Markdown table found")
+            with open(path, 'w', newline='', encoding='utf-8-sig') as f:
+                csv.writer(f).writerows(rows)
+            self.status_bar.showMessage(f"✅ Saved as Table (CSV) in: {path}", 5000)
+            return path
         except Exception as e:
-            error_msg = f"❌ Table conversion failed: {e}. Saving as plain text."; self.status_bar.showMessage(error_msg, 7000)
-            text_path = os.path.splitext(path)[0] + ".txt"; self.save_as_text(markdown_text, text_path)
+            text_path = os.path.splitext(path)[0] + ".txt"
+            self.status_bar.showMessage(f"❌ Table conversion failed: {e}. Saved as plain text instead.", 7000)
+            self.append_to_log(f"⚠️ CSV not created ({e}); saving as plain text: {text_path}")
+            self.save_as_text(markdown_text, text_path)
+            return text_path
 
     @Slot()
     def clear_all_inputs(self):
@@ -1606,6 +2260,7 @@ class GeminiApp(QMainWindow):
         self.image_path_display.clear()
         self.pdf_path_display.clear()
         self.view_images_button.setEnabled(False)
+        self._engine_keys = {0: "", 1: "", 2: "", 3: ""}
         self.engine_combo.setCurrentIndex(0)
         self.baidu_prompt_combo.setCurrentIndex(0)
         self.model_combo.setCurrentIndex(0)
@@ -1641,7 +2296,8 @@ class GeminiApp(QMainWindow):
         image_ok = bool(self.current_image_paths)
         file_ok = bool(self.current_file_paths)
         
-        self.send_button.setEnabled(api_ok and (image_ok or file_ok))
+        # Never re-enable Send while a job is running (it would start a second worker).
+        self.send_button.setEnabled(api_ok and (image_ok or file_ok) and not self._job_running)
         self.view_images_button.setEnabled(image_ok)
 
     @Slot()
@@ -1706,8 +2362,7 @@ class GeminiApp(QMainWindow):
                 self.pdf_path_display.setText(f"Selected {len(file_paths)} PDF Files.")
             self.append_to_log(f"Loaded {len(file_paths)} PDF File(s).")
         else:
-            self.current_file_paths =[]
-            self.pdf_path_display.clear()
+            return   # dialog cancelled: keep the current selection
             
         if file_paths:
             if len(file_paths) == 1:
@@ -1858,6 +2513,8 @@ class GeminiApp(QMainWindow):
 
     @Slot()
     def start_request(self):
+        if self._job_running:
+            return
         engine = self.engine_combo.currentText()
         custom_url = self.custom_url_input.text().strip()
         
@@ -1923,6 +2580,7 @@ class GeminiApp(QMainWindow):
                                     autosave_docx_val) 
         self.worker.moveToThread(self.thread)
         self.worker.status_update.connect(self.append_to_log)
+        self.worker.outcome.connect(self.handle_outcome)
         
         self.worker.issues_report.connect(self.show_issues_report)
         
@@ -1935,6 +2593,7 @@ class GeminiApp(QMainWindow):
         self.worker.completed_all.connect(self.worker.deleteLater)
         self.worker.error.connect(self.worker.deleteLater)
         self.thread.finished.connect(self.thread.deleteLater)
+        self._job_running = True
         self.thread.start()
 
     @Slot()
@@ -1966,9 +2625,18 @@ class GeminiApp(QMainWindow):
         self.status_bar.showMessage("✅ Partial result received...", 3000) 
         self.append_to_log("SUCCESS: Partial result received.")
 
+    @Slot(str)
+    def handle_outcome(self, outcome):
+        self._last_outcome = outcome
+
     @Slot()
     def handle_all_completed(self):
-        self.status_bar.showMessage("✅ All tasks completed.", 5000) 
+        self._job_running = False
+        if self._last_outcome == "completed":
+            self.status_bar.showMessage("✅ All tasks completed.", 5000)
+        elif self._last_outcome == "cancelled":
+            self.status_bar.showMessage("🛑 Stopped by user. Completed batches were saved.", 8000)
+        # "failed" / "completed_with_issues": keep the error or issues message visible
         self.append_to_log("Finished processing background thread.")
         self.stop_button.setEnabled(False)
         self.check_inputs()
