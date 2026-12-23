@@ -172,6 +172,40 @@ def _inline_spans(text: str) -> List[Tuple[str, bool, bool]]:
     return out
 
 
+_SEP_CELL = re.compile(r"^:?-{1,}:?$")
+
+
+def markdown_tables_for_csv(md: str) -> List[List[str]]:
+    """Rows of every pipe table in `md`, ready for csv.writer.
+
+    - Aligned separator rows (|:---:|---:|) are dropped, not kept as data.
+    - Ragged rows are padded to the widest row; no cell is ever truncated.
+    - Several tables are written one after another, separated by an empty row.
+    Returns [] when the text contains no table.
+    """
+    groups: List[List[List[str]]] = []
+    cur: List[List[str]] = []
+    for line in md.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+        t = line.strip()
+        if t.startswith("|") and t.endswith("|") and len(t) > 1:
+            cur.append(_split_row(t))
+        elif cur:
+            groups.append(cur)
+            cur = []
+    if cur:
+        groups.append(cur)
+
+    rows: List[List[str]] = []
+    for gi, g in enumerate(groups):
+        if len(g) > 1 and any(c for c in g[1]) and all(c == "" or _SEP_CELL.match(c) for c in g[1]):
+            g = [g[0]] + g[2:]
+        if gi:
+            rows.append([])
+        rows.extend(g)
+    width = max((len(r) for r in rows), default=0)
+    return [r + [""] * (width - len(r)) if r else r for r in rows]
+
+
 # --------------------------------------------------------------------------- #
 # Markdown output modes
 # --------------------------------------------------------------------------- #
@@ -211,18 +245,45 @@ def prepare_markdown(md: str, mode: str = "html") -> str:
 
 
 def _split_keep_layout(md: str) -> List[Tuple[str, str]]:
-    """Split on blank lines; tables, code fences and rules are 'raw' (left as-is)."""
-    parts = re.split(r"\n\s*\n", md.replace("\r\n", "\n").strip("\n"))
+    """Split into blocks on blank lines. Returns (kind, text) pairs where kind is
+    'raw' (fenced code, tables, rules: left exactly as-is) or 'text'.
+
+    Fenced code blocks (``` or ~~~) are atomic: blank lines inside a fence do not
+    split it, so no direction markup is ever injected into code."""
+    lines = md.replace("\r\n", "\n").replace("\r", "\n").strip("\n").split("\n")
     res: List[Tuple[str, str]] = []
-    for p in parts:
-        s = p.strip("\n")
-        if not s.strip():
-            continue
-        lines = s.split("\n")
-        first = lines[0]
-        is_table = "|" in first and len(lines) > 1 and bool(_TABLE_SEP.match(lines[1]))
-        is_raw = bool(_HR.match(first)) or first.lstrip().startswith("```") or is_table
-        res.append(("raw" if is_raw else "text", s))
+    cur: List[str] = []
+
+    def flush() -> None:
+        if cur and any(ln.strip() for ln in cur):
+            text = "\n".join(cur).strip("\n")
+            first = text.split("\n")[0]
+            rows = text.split("\n")
+            is_table = "|" in first and len(rows) > 1 and bool(_TABLE_SEP.match(rows[1]))
+            res.append(("raw" if (_HR.match(first) or is_table) else "text", text))
+        cur.clear()
+
+    i = 0
+    while i < len(lines):
+        ln = lines[i]
+        stripped = ln.lstrip()
+        if stripped.startswith("```") or stripped.startswith("~~~"):
+            flush()
+            marker = stripped[:3]
+            block = [ln]
+            i += 1
+            while i < len(lines):
+                block.append(lines[i])
+                if lines[i].lstrip().startswith(marker):
+                    break
+                i += 1
+            res.append(("raw", "\n".join(block)))
+        elif not ln.strip():
+            flush()
+        else:
+            cur.append(ln)
+        i += 1
+    flush()
     return res
 
 
@@ -286,7 +347,7 @@ def markdown_to_html(md: str, full_page: bool = False, font: str = "Arial", size
 # DOCX
 # --------------------------------------------------------------------------- #
 
-_CONTROL_CHAR_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
+_CONTROL_CHAR_RE = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]")
 
 
 def _x(s: str) -> str:

@@ -1,9 +1,9 @@
 PySide6
 pymupdf
-pandas
-opencv-python
+opencv-python-headless
 pillow
-requests
+requests[socks]
 google-genai
+socksio
 pydantic
 pyinstaller

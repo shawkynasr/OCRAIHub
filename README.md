@@ -1,7 +1,7 @@
 # OCRAIHub (Multi-Engine AI OCR)
 
 ![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)
-![Python](https://img.shields.io/badge/python-3.8%2B-green.svg)
+![Python](https://img.shields.io/badge/python-3.12-green.svg)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 
 [中文文档](README_CN.md)  &  [تعريف باللغة العربية](README_AR.md)
@@ -18,10 +18,12 @@ Currently supports **Google Gemini (2.5/ 3.7)** , **Baidu PaddleOCR-VL (1.6)**, 
 *   **📊 Smart Markdown Formatting:** Perfectly reconstructs document layouts, including headers, paragraphs, complex tables, and LaTeX math formulas.
 *   **📄 Native PDF & Page Slicing:** 
     *   *Local Mode:* Rasterize PDFs locally using PyMuPDF, with advanced image pre-processing (Otsu Binarization & Morphological Denoising).
-    *   *Native Mode (Baidu):* Send raw PDFs directly to the engine for native rendering.
+    *   *Native Mode (Baidu, TextIn, MinerU):* Send the PDF directly to the engine. A selected page range is respected: only those pages are cut out locally and uploaded.
 *   **🖼️ Auto-Download Figures:** Automatically detects, crops, and downloads charts, figures, and inline images from your documents into a local folder.
 *   **✂️ Auto-Column Slicing:** Intelligently splits multi-column documents (like dictionaries or academic papers) to prevent text-mixing.
-*   **💾 Auto-Save & Batch Processing:** Process folders of 100+ images or massive PDF books automatically with rate-limit handling and auto-saving to `.md` or `.csv`.
+*   **💾 Auto-Save & Batch Processing:** Process folders of 100+ images or massive PDF books automatically with rate-limit handling. Results are auto-saved as `.md` (and optionally `.docx`) next to your source files, and a re-run is saved under a new name (`_2`, `_3`, ...) instead of overwriting earlier results.
+*   **🎨 Light, Dark or System appearance:** pick it in the footer (System follows your operating system); the choice is remembered. The window is organized as Engine → Files → Options with Start/Stop always visible, and the settings column scrolls on small windows.
+*   **📝 Word export with correct Arabic/RTL layout:** Save or auto-save a `.docx` where each paragraph gets its own direction (right-to-left for Arabic, left-to-right for English), plus an RTL-aware Markdown option and a *Copy for Word* button.
 
 ---
 
@@ -33,9 +35,9 @@ Currently supports **Google Gemini (2.5/ 3.7)** , **Baidu PaddleOCR-VL (1.6)**, 
 ## 🚀 Installation
 
 ### 1. Install Dependencies
-Make sure you have Python 3.8+ installed. Run the following command:
+Developed and tested with Python 3.12. Run the following command:
 ```bash
-pip install PySide6 pymupdf pandas opencv-python pillow requests google-genai
+pip install -r requirements.txt
 ```
 
 ### 2. Run the Application
@@ -54,7 +56,6 @@ python OCRAIHub.py
 ### Baidu PaddleOCR-VL
 1. Go to [Baidu AI Studio](https://aistudio.baidu.com/) and deploy the `PaddleOCR-VL` model.
 2. Copy your **Token** and your **Custom API URL** (e.g., `https://aistudio.baidu.com/serving/online/xxxx?xxxx`).
-3. Select your Baidu Task (OCR, Table, Formula, or Chart).
 
 ### TextIn
 1. Obtain your `App ID` and `Secret Code` from [TextIn](https://www.textin.com/).
@@ -63,6 +64,33 @@ python OCRAIHub.py
 ### MinerU
 1. Get your API Token from [MinerU](https://mineru.net/).
 2. Paste your token into the app.
+
+---
+
+## 🛡️ Reliability & Safety Behavior
+
+*   **Settings.** Choosing No omits API keys, secret codes, authenticated proxy and endpoint URLs, and URLs with queries or fragments. Choosing Yes stores them in plain text. Review prompts, file paths and custom URL paths before sharing settings or logs.
+*   **Saving.** The app attempts to save completed batches after Stop or an error. Automatic Markdown and Word saves preserve existing files. On Linux and macOS they need a filesystem supporting hard links. If autosave fails, use Save to recover the combined results to a writable location. CSV exports only tables.
+*   **Closing during OCR.** Confirming Stop waits for the current request to end. A save failure keeps the results window open. Closing, clearing or starting another run then prompts you to save, cancel or discard.
+*   **Baidu and MinerU.** Baidu makes at most three submission attempts per item. It retries a connection timeout, HTTP 429 or an unambiguous queue-full response. Conflicting job information and uncertain outcomes stop automatic submission. Check the provider dashboard before retrying. MinerU may retry batch creation before any upload. It checks the existing batch after an uncertain upload.
+*   **Gemini and TextIn.** The app does not automatically replay ambiguous requests. TextIn retries connection timeouts up to three total attempts. Empty results and invalid replies are reported as issues. Each job uses its own proxy configuration. System proxy settings may still apply.
+*   **Waiting limits:** Waiting for a job is limited to 10 minutes, and to 90 seconds without a valid status answer. These are elapsed-time checks between network operations and received data, combined with socket inactivity timeouts; they are not a strict wall-clock guarantee.
+*   **Downloaded data is untrusted:** Figure names are sanitized so they cannot leave the output folder, symlinks are not followed, existing files are never overwritten, and downloads and ZIP archives have size and entry limits (for example 50 MB per figure and 5,000 archive entries). On Windows the symlink protection checks before writing and is less strict than on macOS/Linux.
+*   **Known limitations:** *Stop* cannot interrupt a network call that is already waiting; in Local mode all selected PDF pages are rendered into memory before sending; the Baidu task selector is hidden because the choice is not sent to the service. The automated tests use mocked providers, so live behavior ultimately depends on each provider.
+
+---
+
+## 🧪 Running the Tests
+
+```bash
+export QT_QPA_PLATFORM=offscreen      # Windows PowerShell: $env:QT_QPA_PLATFORM="offscreen"
+python tests/test_rtl_export.py
+python tests/test_regressions.py
+python tests/test_network_and_figures.py
+python tests/test_gui_v33.py
+python tests/test_rc6.py
+```
+No network access or API keys are needed. The same five scripts run in CI, and a build is only produced when all of them pass.
 
 ---
 
