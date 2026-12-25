@@ -71,19 +71,19 @@ def test_connection_chip_lifecycle():
     assert w._connection_state == "none" and "Not configured" in w.connection_chip.text()
     w.api_key_input.setText("KEY")
     assert w._connection_state == "configured" and "Configured" in w.connection_chip.text()
-    with with_requests(get=lambda *a, **k: Resp(200, '{"name": "models/gemini-2.5-flash"}', {"name": "models/gemini-2.5-flash"})):
+    with with_requests(get=lambda *a, **k: Resp(200, '{"name": "models/gemini-3.5-flash-lite"}', {"name": "models/gemini-3.5-flash-lite"})):
         w.test_connection()
         assert wait_until(lambda: w._connection_state != "testing")
     assert w._connection_state == "verified" and "verified" in w.connection_chip.text()
     assert not w.edit_connection_button.isChecked() and w.connection_details.isHidden()   # collapses once verified
     w.api_key_input.setText("OTHER")                                   # a changed credential invalidates it
     assert w._connection_state == "configured"
-    with with_requests(get=lambda *a, **k: Resp(200, '{"name": "models/gemini-2.5-flash"}', {"name": "models/gemini-2.5-flash"})):
+    with with_requests(get=lambda *a, **k: Resp(200, '{"name": "models/gemini-3.5-flash-lite"}', {"name": "models/gemini-3.5-flash-lite"})):
         w.test_connection()
         assert wait_until(lambda: w._connection_state != "testing")
     w.proxy_input.setText("127.0.0.1:8888")
     assert w._connection_state == "configured", "a changed proxy must clear 'verified'"
-    with with_requests(get=lambda *a, **k: Resp(200, '{"name": "models/gemini-2.5-flash"}', {"name": "models/gemini-2.5-flash"})):
+    with with_requests(get=lambda *a, **k: Resp(200, '{"name": "models/gemini-3.5-flash-lite"}', {"name": "models/gemini-3.5-flash-lite"})):
         w.test_connection()
         assert wait_until(lambda: w._connection_state != "testing")
     w.engine_combo.setCurrentIndex(1)
@@ -203,7 +203,7 @@ def test_connection_is_not_verified_by_a_bare_http_200():
     cases = [   # (engine, response, expected state)
         (0, Resp(200, "<html>captive portal</html>", None), "failed"),                        # Gemini: not JSON
         (0, Resp(200, '{"error": {}}', {"error": {}}), "failed"),                              # Gemini: no model name
-        (0, Resp(200, '{"name": "models/x"}', {"name": "models/x"}), "verified"),
+        (0, Resp(200, '{"name": "models/gemini-3.5-flash-lite"}', {"name": "models/gemini-3.5-flash-lite"}), "verified"),
         (2, Resp(200, "not json", None), "failed"),                                           # TextIn: invalid JSON
         (2, Resp(200, '{"code": 401}', {"code": 401, "message": "bad secret"}), "failed"),    # TextIn: error code in a 200
         (2, Resp(200, "{}", {}), "failed"),                                                    # TextIn: no result

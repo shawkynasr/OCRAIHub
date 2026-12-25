@@ -8,9 +8,15 @@
 
 **OCRAIHub** is a powerful, multi-engine Desktop GUI application designed to extract highly accurate text, markdown tables, math formulas, and charts from images and PDFs. It leverages the world's most advanced Vision-Language Models (VLMs) to provide perfect document digitization.
 
-Currently supports **Google Gemini (2.5/ 3.7)** , **Baidu PaddleOCR-VL (1.6)**, **TextIn (v1 xparse)**, and **MinerU (vlm)**.
+Currently supports **Google Gemini**, **Baidu PaddleOCR-VL (1.6)**, **TextIn (v1 xparse)**, and **MinerU (vlm)**.
 
 ---
+
+## Version 3.3.0-rc.7
+
+* Select **English** or **简体中文** next to Appearance while idle. The choice is remembered. Prompts, recognized text, existing logs and Arabic right-to-left export stay unchanged.
+* Gemini defaults to `gemini-3.5-flash-lite`. Other choices are `gemini-3.1-flash-lite` and `gemini-3.8-flash`. Check [Google's pricing](https://aistudio.google.com/docs/pricing) before running a job. Test Connection checks the selected model's metadata. Run a small image separately to verify OCR.
+* Settings now use model IDs. If an old model is unavailable at import, select a replacement. Automatic saves try a numbered name when a file already exists. If saving fails, use Save to recover your results. Check Issues for missing or incomplete batches before using the output.
 
 ## ✨ Key Features
 
@@ -51,7 +57,7 @@ python OCRAIHub.py
 
 ### Google Gemini
 1. Get your free API key from [Google AI Studio](https://aistudio.google.com/app/apikey).
-2. Paste the Key into the app, select your preferred model (e.g., `gemini-flash-latest`), and type your extraction prompt.
+2. Paste the Key into the app, select your preferred model (e.g., `gemini-3.5-flash-lite`), and type your extraction prompt.
 
 ### Baidu PaddleOCR-VL
 1. Go to [Baidu AI Studio](https://aistudio.baidu.com/) and deploy the `PaddleOCR-VL` model.
@@ -89,8 +95,11 @@ python tests/test_regressions.py
 python tests/test_network_and_figures.py
 python tests/test_gui_v33.py
 python tests/test_rc6.py
+python tests/test_i18n.py
+python tests/test_rc7.py
+python OCRAIHub.py --check-locales
 ```
-No network access or API keys are needed. The same five scripts run in CI, and a build is only produced when all of them pass.
+No network access or API keys are needed. The same seven scripts run in CI, and a build is only produced when all of them pass.
 
 ---
 

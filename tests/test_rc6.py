@@ -203,7 +203,9 @@ class RC6(unittest.TestCase):
         w._autosave_group(issues)
         for ext in ("md", "docx"):
             self.assertEqual((self.root / ("race." + ext)).read_bytes(), b"original")
-        self.assertEqual(len(issues), 2)
+        self.assertEqual(issues, [])
+        self.assertEqual((self.root / "race_2.md").read_text(), "new")
+        self.assertTrue(zipfile.is_zipfile(self.root / "race_2.docx"))
 
     def test_stop_and_close_recovers_after_write_failure(self):
         window = m.GeminiApp()

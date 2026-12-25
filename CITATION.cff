@@ -17,16 +17,10 @@ identifiers:
     description: OCR AI Hub
 repository-code: 'https://github.com/shawkynasr/OCRAIHub'
 abstract: >-
-  OCRAIHub is a powerful, multi-engine Desktop GUI
-  application designed to extract highly accurate text,
-  markdown tables, math formulas, and charts from images and
-  PDFs. It leverages the world's most advanced
-  Vision-Language Models (VLMs) to provide perfect document
-  digitization.
-
-
-  Currently supports Google Gemini (2.5/ 3.7) and Baidu
-  PaddleOCR-VL (1.6).
+  OCRAIHub is a desktop application for extracting text, tables,
+  formulas and figures from images and PDFs using Google Gemini,
+  Baidu PaddleOCR-VL, TextIn or MinerU. The interface supports
+  English and Simplified Chinese.
 keywords:
   - OCR
   - PaddleOCR-VL
@@ -36,5 +30,4 @@ keywords:
   - document-parsing
   - vlm
 license: GPL-3.0
-version: V3.1
-date-released: '2026-09-02'
+version: '3.3.0-rc.7'

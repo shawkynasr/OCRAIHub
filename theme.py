@@ -169,6 +169,12 @@ class ThemeManager(QObject):
     def apply(self):
         p = PALETTES[self.resolved]
         self.app.setStyle("Fusion")                 # stylesheets render the same on every platform
-        self.app.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.GeneralFont))
+        font = QFontDatabase.systemFont(QFontDatabase.SystemFont.GeneralFont)
+        if getattr(self.app, "_ocr_language", "en") == "zh":
+            for family in ("PingFang SC", "Microsoft YaHei UI", "Noto Sans CJK SC", "Source Han Sans SC"):
+                if family in QFontDatabase.families():
+                    font.setFamily(family)
+                    break
+        self.app.setFont(font)
         self.app.setPalette(make_palette(p))
         self.app.setStyleSheet(build_qss(p))

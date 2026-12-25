@@ -6,9 +6,15 @@
 
 **OCRAIHub** 是一款功能强大的多引擎桌面端 GUI 应用程序。它利用世界上最先进的视觉语言模型 (VLM)，能够从图像和 PDF 中高精度地提取文本、Markdown 表格、数学公式和图表，实现完美的文档数字化。
 
-目前支持 **Google Gemini (2.5/3.7)** 和 **百度 PaddleOCR-VL (1.6)**、**合合信息 TextIn (v1 xparse)** 和 **MinerU (vlm)**。
+目前支持 **Google Gemini** 和 **百度 PaddleOCR-VL (1.6)**、**合合信息 TextIn (v1 xparse)** 和 **MinerU (vlm)**。
 
 ---
+
+## 版本 3.3.0-rc.7
+
+* 在未运行任务或测试连接时，可在“外观”旁选择 **English** 或 **简体中文**。软件会记住语言设置。切换语言不会修改提示词、识别结果或已有日志，也不会影响阿拉伯语从右到左的导出格式。
+* Gemini 默认使用 `gemini-3.5-flash-lite`，也可选择 `gemini-3.1-flash-lite` 或 `gemini-3.8-flash`。运行前请查看 [Google 官方价格](https://aistudio.google.com/docs/pricing)。测试连接只检查所选模型的元数据，请另用一张小图验证识别效果。
+* 设置文件现在保存模型 ID。若导入的旧模型不可用，请重新选择。自动保存遇到同名文件时会尝试在文件名后添加序号。若保存失败，请手动保存结果。使用结果前，请查看问题列表，确认是否有批次缺失或内容不完整。
 
 ## ✨ 核心功能
 
@@ -49,7 +55,7 @@ python OCRAIHub.py
 
 ### Google Gemini
 1. 前往 [Google AI Studio](https://aistudio.google.com/app/apikey) 免费获取 API Key。
-2. 将 Key 粘贴至软件，选择所需模型（如 `gemini-flash-latest`），并输入您的提示词 (Prompt)。
+2. 将 Key 粘贴至软件，选择所需模型（如 `gemini-3.5-flash-lite`），并输入您的提示词 (Prompt)。
 
 ### 百度 PaddleOCR-VL
 1. 前往 [Baidu AI Studio](https://aistudio.baidu.com/) 并部署 `PaddleOCR-VL` 线上服务。
@@ -83,8 +89,11 @@ python tests/test_regressions.py
 python tests/test_network_and_figures.py
 python tests/test_gui_v33.py
 python tests/test_rc6.py
+python tests/test_i18n.py
+python tests/test_rc7.py
+python OCRAIHub.py --check-locales
 ```
-无需网络连接或 API Key。相同的五个脚本也会在 CI 中运行，只有全部通过才会生成构建。
+无需网络连接或 API Key。相同的七个脚本也会在 CI 中运行，只有全部通过才会生成构建。
 
 ---    
 ## 🙏 致谢

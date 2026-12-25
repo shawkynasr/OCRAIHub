@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Release tag, e.g. v3.2.5-rc.1 (a tag containing -rc is published as a pre-release)'
+        description: 'Release tag, e.g. v3.3.0-rc.7 (a tag containing -rc is published as a pre-release)'
         required: true
   push:
     tags:
@@ -48,7 +48,15 @@ jobs:
 
       - name: Build with PyInstaller
         run: |
-          pyinstaller --name "OCRAIHub" --onefile --windowed --noconsole --clean --hidden-import pydantic --hidden-import google.genai --collect-all google.genai --copy-metadata google-genai OCRAIHub.py
+          pyinstaller --name "OCRAIHub" --onefile --windowed --noconsole --clean --add-data "locales:locales" --hidden-import pydantic --hidden-import google.genai --collect-all google.genai --copy-metadata google-genai OCRAIHub.py
+
+      - name: Check packaged interface languages
+        timeout-minutes: 3
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          $process = Start-Process -FilePath .\dist\OCRAIHub.exe -ArgumentList '--check-locales' -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Language check failed ($($process.ExitCode))" }
 
       - name: Upload Windows Artifact
         uses: actions/upload-artifact@v4
@@ -83,7 +91,11 @@ jobs:
 
       - name: Build with PyInstaller
         run: |
-          pyinstaller --name "OCRAIHub-Linux" --onefile --windowed --clean --hidden-import pydantic --hidden-import google.genai --collect-all google.genai --copy-metadata google-genai OCRAIHub.py
+          pyinstaller --name "OCRAIHub-Linux" --onefile --windowed --clean --add-data "locales:locales" --hidden-import pydantic --hidden-import google.genai --collect-all google.genai --copy-metadata google-genai OCRAIHub.py
+
+      - name: Check packaged interface languages
+        timeout-minutes: 3
+        run: QT_QPA_PLATFORM=offscreen ./dist/OCRAIHub-Linux --check-locales
 
       - name: Upload Linux Artifact
         uses: actions/upload-artifact@v4
@@ -133,6 +145,7 @@ jobs:
         run: |
           pyinstaller --name "OCRAIHub" --windowed --clean --noconfirm \
             --osx-bundle-identifier com.shawkynasr.ocraihub \
+            --add-data "locales:locales" \
             --hidden-import pydantic --hidden-import google.genai \
             --collect-all google.genai --copy-metadata google-genai \
             OCRAIHub.py
@@ -152,6 +165,10 @@ jobs:
         run: |
           codesign --force --deep --sign - dist/OCRAIHub.app
           codesign --verify --deep --strict dist/OCRAIHub.app
+
+      - name: Check packaged interface languages
+        timeout-minutes: 3
+        run: QT_QPA_PLATFORM=offscreen dist/OCRAIHub.app/Contents/MacOS/OCRAIHub --check-locales
 
       # ditto keeps symlinks and macOS metadata intact; plain `zip` can corrupt the bundle.
       - name: Package as zip

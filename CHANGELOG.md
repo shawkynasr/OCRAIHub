@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.3.0-rc.7 (candidate)
+
+* Switch between English and Simplified Chinese while idle. OCRAIHub remembers the selection. Prompts, recognized text and existing log entries remain intact.
+* Gemini defaults to gemini-3.5-flash-lite. The selector also offers gemini-3.1-flash-lite and gemini-3.8-flash, with a link to Google's pricing. Test Connection checks the selected model's metadata. A real OCR job is still needed to test generation.
+* Settings store model IDs. Imports resolve old positions using the rc6 list and ask for a new selection if the model is unavailable.
+* Errors and warnings appear in Details and Issues. Failed batches add no error text to documents. Truncated Gemini text is kept with an issue. A stop during the last batch remains a cancellation even if saving fails.
+* Automatic saves try a numbered filename if another file appears during OCR. The original file is preserved.
+* Release builds include both catalogs and check language switching before uploading artifacts. Added bilingual snapshots and regression tests.
+
 ## 3.3.0-rc.6 (candidate)
 
 * OCR failures now use controlled messages across images, native PDFs and rendered pages. The app omits provider error bodies and free-text exception messages. Review local file names, paths and job IDs before sharing logs.
@@ -12,7 +21,7 @@
 
 ## 3.3.0-rc5
 * **Closing:** closing a window that never ran a job no longer raises an error. (Since rc2, `closeEvent` looked at Qt's built-in `thread()` method instead of the job thread; the tests always started a job first, so it went unnoticed.)
-* **Logging:** an authenticated proxy's user and password never reach Details ("Using the configured proxy" is logged instead). Failed replies show only the HTTP status, provider code tokens and field names, never free-text messages. The Gemini key travels in the `x-goog-api-key` header, not in the URL. Every log line is scrubbed at one point (API keys, secret codes, `user:password@` in URLs, `key=`/`token=` parameters).
+* **Logging:** an authenticated proxy's user and password never reach Details ("Using the configured proxy" is logged instead). For Test Connection, failed replies show only the HTTP status, provider code tokens and field names. The corresponding fix for OCR jobs arrived in rc6. The Gemini key travels in the `x-goog-api-key` header, not in the URL. Every log line is scrubbed at one point (API keys, secret codes, `user:password@` in URLs, `key=`/`token=` parameters).
 * Tests: 24 GUI tests (79 in total).
 
 ## 3.3.0-rc4
