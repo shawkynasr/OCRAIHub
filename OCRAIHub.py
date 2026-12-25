@@ -2150,7 +2150,7 @@ class GeminiApp(QMainWindow):
         self.pages_hint.setObjectName("muted")
         self.pages_hint.setWordWrap(True)
         pages_row = QHBoxLayout()
-        pages_row.addWidget(self.all_pages_checkbox)
+        files_v.addWidget(self.all_pages_checkbox)
         pages_row.addStretch(1)
         from_label, to_label = bind(QLabel(), lambda: tr("lbl.page_from")), bind(QLabel(), lambda: tr("lbl.page_to"))
         from_label.setObjectName("muted")
