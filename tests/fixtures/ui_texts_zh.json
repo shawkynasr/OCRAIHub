@@ -1,0 +1,675 @@
+{
+ "adv_closed": "高级设置  ▸",
+ "adv_open": "高级设置  ▾",
+ "chips": {
+  "configured": [
+   "● 已配置",
+   "已输入凭据，尚未测试连接。"
+  ],
+  "failed": [
+   "● 测试失败",
+   "上次连接测试失败，请查看详细信息。"
+  ],
+  "none": [
+   "● 未配置",
+   "请输入凭据，然后点击“测试连接”。"
+  ],
+  "testing": [
+   "● 正在测试…",
+   "正在连接服务器…"
+  ],
+  "verified": [
+   "● 连接已验证",
+   "上次连接测试成功。更改引擎、模型、凭据、代理或网址后需要重新验证。请另行测试实际识别效果。"
+  ]
+ },
+ "details_closed": "详细信息  ▸",
+ "details_open": "详细信息  ▾",
+ "dialogs": [
+  [
+   "warning",
+   "识别问题",
+   "有 1 个问题需要处理。\n\n• Images Batch 1: boom"
+  ],
+  [
+   "warning",
+   "识别问题",
+   "有 3 个问题需要处理。\n\n• a\n• b\n• c"
+  ],
+  [
+   "warning",
+   "上次识别遇到的问题",
+   "• a\n• b\n• c"
+  ],
+  [
+   "question",
+   "正在识别",
+   "是否停止识别，并在当前请求结束后关闭窗口？如果保存失败，窗口将保持打开。"
+  ],
+  [
+   "question",
+   "是否包含凭据？",
+   "是否包含 API 密钥、保密字以及含敏感信息的代理或服务地址？\n\n这些信息将以明文保存，任何拿到文件的人都可以查看。建议选择“否”。"
+  ]
+ ],
+ "edit_closed": "编辑连接设置  ▸",
+ "edit_open": "编辑连接设置  ▾",
+ "finals": {
+  "cancelled": "已停止 · 未识别到文字",
+  "cancelled_bar": "用户已停止识别。",
+  "completed": "已完成 · 所有批次均已处理",
+  "completed_bar": "所有识别任务已完成。",
+  "completed_with_issues": "已完成，存在问题 · 请查看详细信息",
+  "completed_with_issues_bar": "已完成，存在问题 · 请查看详细信息",
+  "failed": "识别失败 · 请查看详细信息",
+  "failed_bar": "",
+  "weird": "已结束",
+  "weird_bar": ""
+ },
+ "idle": {
+  "0img_0pdf": "请添加图片或 PDF 文件",
+  "0img_1pdf": "准备就绪 · 1 个 PDF 文件",
+  "0img_2pdf": "准备就绪 · 2 个 PDF 文件",
+  "1img_0pdf": "准备就绪 · 1 张图片",
+  "1img_1pdf": "准备就绪 · 1 张图片 + 1 个 PDF 文件",
+  "1img_2pdf": "准备就绪 · 1 张图片 + 2 个 PDF 文件",
+  "24img_0pdf": "准备就绪 · 24 张图片",
+  "24img_1pdf": "准备就绪 · 24 张图片 + 1 个 PDF 文件",
+  "24img_2pdf": "准备就绪 · 24 张图片 + 2 个 PDF 文件"
+ },
+ "issues_button": [
+  "",
+  "1 个问题",
+  "3 个问题"
+ ],
+ "log_lines": [
+  "请先输入凭据，再测试连接。",
+  "请输入 TextIn 保密字。",
+  "设置已导出至 <TMP>/settings.json",
+  "已从 <TMP>/settings.json 导入设置",
+  "导入设置失败：FileNotFoundError",
+  "结果已保存至 <TMP>/r.docx",
+  "结果已保存至 <TMP>/r.md",
+  "结果已保存至 <TMP>/r2.md",
+  "结果已保存至 <TMP>/r.csv",
+  "结果已保存至 <TMP>/r.txt",
+  "未能创建 CSV（Exception），将另存为纯文本：<TMP>/plain.txt",
+  "结果已保存至 <TMP>/plain.txt",
+  "已加载 2 个 PDF 文件。"
+ ],
+ "per_engine": {
+  "0": {
+   "api_key_input": {
+    "placeholder": "请输入令牌或 API 密钥…"
+   },
+   "api_label": {
+    "text": "API 密钥"
+   },
+   "connection_chip": {
+    "text": "● 未配置",
+    "tooltip": "请输入凭据，然后点击“测试连接”。"
+   },
+   "connection_summary": {
+    "text": "Google Gemini · gemini-3.5-flash-lite",
+    "tooltip": "Google Gemini · gemini-3.5-flash-lite"
+   },
+   "custom_url_input": {
+    "placeholder": "默认：paddleocr.aistudio-app.com",
+    "tooltip": "自定义 API 地址（默认：https://paddleocr.aistudio-app.com/api/v2/ocr/jobs）"
+   },
+   "prompt_input": {
+    "placeholder": ""
+   },
+   "secret_code_input": {
+    "placeholder": "请输入 TextIn 保密字…"
+   },
+   "toggle_prompt_btn": {
+    "text": "识别提示词  ▸"
+   }
+  },
+  "1": {
+   "api_key_input": {
+    "placeholder": "请输入令牌或 API 密钥…"
+   },
+   "api_label": {
+    "text": "API 密钥"
+   },
+   "connection_chip": {
+    "text": "● 未配置",
+    "tooltip": "请输入凭据，然后点击“测试连接”。"
+   },
+   "connection_summary": {
+    "text": "Baidu PaddleOCR-VL",
+    "tooltip": "Baidu PaddleOCR-VL"
+   },
+   "custom_url_input": {
+    "placeholder": "默认：paddleocr.aistudio-app.com",
+    "tooltip": "自定义 API 地址（默认：https://paddleocr.aistudio-app.com/api/v2/ocr/jobs）"
+   },
+   "image_batch_spin": {
+    "tooltip": "其他引擎每次处理一张图片。"
+   },
+   "prompt_input": {
+    "placeholder": "当前引擎不支持自定义提示词。"
+   },
+   "secret_code_input": {
+    "placeholder": "请输入 TextIn 保密字…"
+   },
+   "toggle_prompt_btn": {
+    "text": "识别提示词  ▸"
+   }
+  },
+  "2": {
+   "api_key_input": {
+    "placeholder": "请输入 TextIn 应用 ID…"
+   },
+   "api_label": {
+    "text": "应用 ID"
+   },
+   "connection_chip": {
+    "text": "● 未配置",
+    "tooltip": "请输入凭据，然后点击“测试连接”。"
+   },
+   "connection_summary": {
+    "text": "Textin",
+    "tooltip": "Textin"
+   },
+   "custom_url_input": {
+    "placeholder": "默认：paddleocr.aistudio-app.com",
+    "tooltip": "自定义 API 地址（默认：https://paddleocr.aistudio-app.com/api/v2/ocr/jobs）"
+   },
+   "image_batch_spin": {
+    "tooltip": "其他引擎每次处理一张图片。"
+   },
+   "prompt_input": {
+    "placeholder": "当前引擎不支持自定义提示词。"
+   },
+   "secret_code_input": {
+    "placeholder": "请输入 TextIn 保密字…"
+   },
+   "toggle_prompt_btn": {
+    "text": "识别提示词  ▸"
+   }
+  },
+  "3": {
+   "api_key_input": {
+    "placeholder": "请输入 MinerU 令牌…"
+   },
+   "api_label": {
+    "text": "API 令牌"
+   },
+   "connection_chip": {
+    "text": "● 未配置",
+    "tooltip": "请输入凭据，然后点击“测试连接”。"
+   },
+   "connection_summary": {
+    "text": "MinerU",
+    "tooltip": "MinerU"
+   },
+   "custom_url_input": {
+    "placeholder": "默认：paddleocr.aistudio-app.com",
+    "tooltip": "自定义 API 地址（默认：https://paddleocr.aistudio-app.com/api/v2/ocr/jobs）"
+   },
+   "image_batch_spin": {
+    "tooltip": "其他引擎每次处理一张图片。"
+   },
+   "prompt_input": {
+    "placeholder": "当前引擎不支持自定义提示词。"
+   },
+   "secret_code_input": {
+    "placeholder": "请输入 TextIn 保密字…"
+   },
+   "toggle_prompt_btn": {
+    "text": "识别提示词  ▸"
+   }
+  }
+ },
+ "progress": {
+  "batches": "已处理 2/3 批",
+  "starting": "正在启动…",
+  "stopping": "正在停止，等待当前请求结束…",
+  "stopping_close": "正在停止，当前请求结束后将关闭窗口",
+  "subject": "book.pdf",
+  "working": "正在处理…"
+ },
+ "prompt_closed": "识别提示词  ▸",
+ "prompt_open": "识别提示词  ▾",
+ "response_after_issues": "",
+ "static_texts_at_start": [
+  [
+   "QCheckBox",
+   "下载插图",
+   "将识别到的图表和插图保存到结果文件旁的文件夹中。仅适用于百度和 MinerU。"
+  ],
+  [
+   "QCheckBox",
+   "二值化（Otsu）",
+   "使用 Otsu 算法进行二值化处理，适合扫描版书籍。"
+  ],
+  [
+   "QCheckBox",
+   "全部页面",
+   "处理每个 PDF 的所有页面。取消勾选后可指定页码范围。"
+  ],
+  [
+   "QCheckBox",
+   "去噪",
+   "使用形态学处理去除椒盐噪声。"
+  ],
+  [
+   "QCheckBox",
+   "同时保存 Word 文档（.docx）",
+   "同时导出支持阿拉伯语从右向左排版的 Word 文档。\n适用于图片和 PDF。"
+  ],
+  [
+   "QCheckBox",
+   "直接上传 PDF",
+   "将 PDF 原件直接发送至引擎，跳过本地页面渲染。仅适用于百度、TextIn 和 MinerU。"
+  ],
+  [
+   "QGroupBox",
+   "文件",
+   ""
+  ],
+  [
+   "QGroupBox",
+   "识别引擎",
+   ""
+  ],
+  [
+   "QGroupBox",
+   "选项",
+   ""
+  ],
+  [
+   "QLabel",
+   "API 地址",
+   ""
+  ],
+  [
+   "QLabel",
+   "API 密钥",
+   ""
+  ],
+  [
+   "QLabel",
+   "Gemini 提示词",
+   ""
+  ],
+  [
+   "QLabel",
+   "Gemini 每批页数",
+   ""
+  ],
+  [
+   "QLabel",
+   "Google Gemini · gemini-3.5-flash-lite",
+   "Google Gemini · gemini-3.5-flash-lite"
+  ],
+  [
+   "QLabel",
+   "Markdown",
+   ""
+  ],
+  [
+   "QLabel",
+   "PDF 渲染分辨率（DPI）",
+   ""
+  ],
+  [
+   "QLabel",
+   "● 未配置",
+   "请输入凭据，然后点击“测试连接”。"
+  ],
+  [
+   "QLabel",
+   "从",
+   ""
+  ],
+  [
+   "QLabel",
+   "代理",
+   ""
+  ],
+  [
+   "QLabel",
+   "任务",
+   ""
+  ],
+  [
+   "QLabel",
+   "保密字",
+   ""
+  ],
+  [
+   "QLabel",
+   "分栏数",
+   ""
+  ],
+  [
+   "QLabel",
+   "图片缩放比例",
+   ""
+  ],
+  [
+   "QLabel",
+   "图片预处理",
+   ""
+  ],
+  [
+   "QLabel",
+   "批次与分栏",
+   ""
+  ],
+  [
+   "QLabel",
+   "批次间隔（秒）",
+   ""
+  ],
+  [
+   "QLabel",
+   "模型",
+   ""
+  ],
+  [
+   "QLabel",
+   "界面语言",
+   ""
+  ],
+  [
+   "QLabel",
+   "至",
+   ""
+  ],
+  [
+   "QLabel",
+   "识别结果",
+   ""
+  ],
+  [
+   "QLabel",
+   "请添加图片或 PDF 文件",
+   "请添加图片或 PDF 文件"
+  ],
+  [
+   "QLabel",
+   "页码范围仅适用于 PDF。添加 PDF 后即可设置。",
+   ""
+  ],
+  [
+   "QPushButton",
+   "",
+   ""
+  ],
+  [
+   "QPushButton",
+   "价格",
+   ""
+  ],
+  [
+   "QPushButton",
+   "停止",
+   ""
+  ],
+  [
+   "QPushButton",
+   "另存为…",
+   ""
+  ],
+  [
+   "QPushButton",
+   "复制到 Word",
+   "复制为富文本，粘贴到 Word 时保留阿拉伯语等从右向左的排版。"
+  ],
+  [
+   "QPushButton",
+   "导入设置",
+   ""
+  ],
+  [
+   "QPushButton",
+   "导出设置",
+   ""
+  ],
+  [
+   "QPushButton",
+   "开始识别",
+   ""
+  ],
+  [
+   "QPushButton",
+   "测试连接",
+   "检查能否访问所选服务。Gemini 仅验证模型信息。"
+  ],
+  [
+   "QPushButton",
+   "添加 PDF…",
+   ""
+  ],
+  [
+   "QPushButton",
+   "添加图片或文件夹…",
+   ""
+  ],
+  [
+   "QPushButton",
+   "清空",
+   "清空输入和识别结果"
+  ],
+  [
+   "QPushButton",
+   "编辑连接设置  ▾",
+   ""
+  ],
+  [
+   "QPushButton",
+   "识别提示词  ▸",
+   ""
+  ],
+  [
+   "QPushButton",
+   "详细信息  ▸",
+   ""
+  ],
+  [
+   "QPushButton",
+   "预览",
+   ""
+  ],
+  [
+   "QPushButton",
+   "高级设置  ▸",
+   ""
+  ]
+ ],
+ "status_bar_messages": [
+  "任务已完成，未发现问题。",
+  "已收到部分识别结果…",
+  "错误：boom",
+  "已清空全部输入和结果。",
+  "缺少凭据",
+  "缺少保密字",
+  "设置已导出",
+  "设置已导入",
+  "已将 Word 文档保存至 <TMP>/r.docx",
+  "已将文本保存至 <TMP>/r.md",
+  "已将文本保存至 <TMP>/r2.md",
+  "已将表格保存至 <TMP>/r.csv",
+  "已将文本保存至 <TMP>/r.txt",
+  "表格转换失败（Exception），已改存为纯文本。",
+  "已复制。粘贴到 Word 后可保留阿拉伯语等从右向左的排版。"
+ ],
+ "summary_baidu": "Baidu PaddleOCR-VL",
+ "summary_baidu_custom": "Baidu PaddleOCR-VL · 自定义网址",
+ "summary_gemini": "Google Gemini · gemini-3.5-flash-lite",
+ "widgets_at_start": {
+  "all_pages_checkbox": {
+   "text": "全部页面",
+   "tooltip": "处理每个 PDF 的所有页面。取消勾选后可指定页码范围。"
+  },
+  "api_key_input": {
+   "placeholder": "请输入令牌或 API 密钥…"
+  },
+  "api_label": {
+   "text": "API 密钥"
+  },
+  "autosave_docx_checkbox": {
+   "text": "同时保存 Word 文档（.docx）",
+   "tooltip": "同时导出支持阿拉伯语从右向左排版的 Word 文档。\n适用于图片和 PDF。"
+  },
+  "baidu_prompt_combo": {
+   "items": [
+    "ocr",
+    "table",
+    "formula",
+    "chart"
+   ]
+  },
+  "binarization_checkbox": {
+   "text": "二值化（Otsu）",
+   "tooltip": "使用 Otsu 算法进行二值化处理，适合扫描版书籍。"
+  },
+  "clear_button": {
+   "text": "清空",
+   "tooltip": "清空输入和识别结果"
+  },
+  "columns_spin": {
+   "tooltip": "自动分栏：多栏词典可设置为 2 栏或 3 栏。"
+  },
+  "connection_chip": {
+   "text": "● 未配置",
+   "tooltip": "请输入凭据，然后点击“测试连接”。"
+  },
+  "connection_summary": {
+   "text": "Google Gemini · gemini-3.5-flash-lite",
+   "tooltip": "Google Gemini · gemini-3.5-flash-lite"
+  },
+  "copy_word_button": {
+   "text": "复制到 Word",
+   "tooltip": "复制为富文本，粘贴到 Word 时保留阿拉伯语等从右向左的排版。"
+  },
+  "custom_url_input": {
+   "placeholder": "默认：paddleocr.aistudio-app.com",
+   "tooltip": "自定义 API 地址（默认：https://paddleocr.aistudio-app.com/api/v2/ocr/jobs）"
+  },
+  "denoising_checkbox": {
+   "text": "去噪",
+   "tooltip": "使用形态学处理去除椒盐噪声。"
+  },
+  "details_button": {
+   "text": "详细信息  ▸"
+  },
+  "download_figures_checkbox": {
+   "text": "下载插图",
+   "tooltip": "将识别到的图表和插图保存到结果文件旁的文件夹中。仅适用于百度和 MinerU。"
+  },
+  "edit_connection_button": {
+   "text": "编辑连接设置  ▾"
+  },
+  "engine_combo": {
+   "items": [
+    "Google Gemini",
+    "Baidu PaddleOCR-VL",
+    "Textin",
+    "MinerU"
+   ]
+  },
+  "export_settings_button": {
+   "text": "导出设置"
+  },
+  "image_path_display": {
+   "placeholder": "未选择"
+  },
+  "import_settings_button": {
+   "text": "导入设置"
+  },
+  "issues_button": {
+   "text": ""
+  },
+  "language_combo": {
+   "items": [
+    "English",
+    "简体中文"
+   ]
+  },
+  "log_output": {
+   "placeholder": ""
+  },
+  "model_combo": {
+   "items": [
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-3.8-flash"
+   ]
+  },
+  "native_pdf_checkbox": {
+   "text": "直接上传 PDF",
+   "tooltip": "将 PDF 原件直接发送至引擎，跳过本地页面渲染。仅适用于百度、TextIn 和 MinerU。"
+  },
+  "pages_hint": {
+   "text": "页码范围仅适用于 PDF。添加 PDF 后即可设置。"
+  },
+  "pdf_path_display": {
+   "placeholder": "未选择"
+  },
+  "pricing_button": {
+   "text": "价格"
+  },
+  "prompt_input": {
+   "placeholder": ""
+  },
+  "proxy_input": {
+   "placeholder": "可选，例如 127.0.0.1:8888",
+   "tooltip": "本地代理地址。如不使用代理，请留空。"
+  },
+  "resize_factor_spin": {
+   "tooltip": "发送前缩小图片以节省内存（1.00 表示原始大小）。"
+  },
+  "response_output": {
+   "placeholder": "每批识别完成后，结果将显示在这里。"
+  },
+  "save_button": {
+   "text": "另存为…"
+  },
+  "secret_code_input": {
+   "placeholder": "请输入 TextIn 保密字…"
+  },
+  "select_file_button": {
+   "text": "添加 PDF…"
+  },
+  "select_image_button": {
+   "text": "添加图片或文件夹…"
+  },
+  "send_button": {
+   "text": "开始识别"
+  },
+  "status_label": {
+   "text": "请添加图片或 PDF 文件",
+   "tooltip": "请添加图片或 PDF 文件"
+  },
+  "stop_button": {
+   "text": "停止"
+  },
+  "test_conn_button": {
+   "text": "测试连接",
+   "tooltip": "检查能否访问所选服务。Gemini 仅验证模型信息。"
+  },
+  "theme_combo": {
+   "items": [
+    "外观：跟随系统",
+    "外观：浅色",
+    "外观：深色"
+   ]
+  },
+  "toggle_prompt_btn": {
+   "text": "识别提示词  ▸"
+  },
+  "toggle_settings_btn": {
+   "text": "高级设置  ▸"
+  },
+  "view_images_button": {
+   "text": "预览"
+  }
+ },
+ "window_title": "OCRAIHub v3.3.0-rc.7 · Shawky Nasr"
+}

@@ -1,0 +1,675 @@
+{
+ "adv_closed": "Advanced settings  ▸",
+ "adv_open": "Advanced settings  ▾",
+ "chips": {
+  "configured": [
+   "● Configured",
+   "Credentials are entered but not tested yet."
+  ],
+  "failed": [
+   "● Test failed",
+   "The last test failed. See Details."
+  ],
+  "none": [
+   "● Not configured",
+   "Enter your credentials, then use Test."
+  ],
+  "testing": [
+   "● Testing…",
+   "Contacting the server..."
+  ],
+  "verified": [
+   "● Connection verified",
+   "The last connection check succeeded. Changing the engine, model, credentials, proxy or URL clears this status. Test OCR separately."
+  ]
+ },
+ "details_closed": "Details  ▸",
+ "details_open": "Details  ▾",
+ "dialogs": [
+  [
+   "warning",
+   "OCR issues",
+   "1 issue(s) need attention.\n\n• Images Batch 1: boom"
+  ],
+  [
+   "warning",
+   "OCR issues",
+   "3 issue(s) need attention.\n\n• a\n• b\n• c"
+  ],
+  [
+   "warning",
+   "Issues from the last run",
+   "• a\n• b\n• c"
+  ],
+  [
+   "question",
+   "OCR is still running",
+   "Stop OCR and close after the current request ends? The window stays open if saving fails."
+  ],
+  [
+   "question",
+   "Include credentials?",
+   "Include API keys, secret codes and private proxy or endpoint URLs?\n\nAnyone with the file can read them in plain text. Recommended: No."
+  ]
+ ],
+ "edit_closed": "Edit connection  ▸",
+ "edit_open": "Edit connection  ▾",
+ "finals": {
+  "cancelled": "Stopped · no text recognized",
+  "cancelled_bar": "🛑 Stopped by user.",
+  "completed": "Done · all batches processed",
+  "completed_bar": "✅ All tasks completed.",
+  "completed_with_issues": "Done with issues · see Details",
+  "completed_with_issues_bar": "Done with issues · see Details",
+  "failed": "Failed · see Details",
+  "failed_bar": "",
+  "weird": "Finished",
+  "weird_bar": ""
+ },
+ "idle": {
+  "0img_0pdf": "Add images or PDFs to begin",
+  "0img_1pdf": "Ready · 1 PDF",
+  "0img_2pdf": "Ready · 2 PDFs",
+  "1img_0pdf": "Ready · 1 image",
+  "1img_1pdf": "Ready · 1 image + 1 PDF",
+  "1img_2pdf": "Ready · 1 image + 2 PDFs",
+  "24img_0pdf": "Ready · 24 images",
+  "24img_1pdf": "Ready · 24 images + 1 PDF",
+  "24img_2pdf": "Ready · 24 images + 2 PDFs"
+ },
+ "issues_button": [
+  "",
+  "1 issue",
+  "3 issues"
+ ],
+ "log_lines": [
+  "❌ Error: Enter your credentials first to test the connection.",
+  "❌ Error: Enter your Secret Code for TextIn.",
+  "✅ Settings successfully exported to: <TMP>/settings.json",
+  "✅ Settings successfully imported from: <TMP>/settings.json",
+  "❌ Failed to import settings: FileNotFoundError",
+  "Result saved to: <TMP>/r.docx",
+  "Result saved to: <TMP>/r.md",
+  "Result saved to: <TMP>/r2.md",
+  "Result saved to: <TMP>/r.csv",
+  "Result saved to: <TMP>/r.txt",
+  "⚠️ CSV not created (Exception); saving as plain text: <TMP>/plain.txt",
+  "Result saved to: <TMP>/plain.txt",
+  "Loaded 2 PDF File(s)."
+ ],
+ "per_engine": {
+  "0": {
+   "api_key_input": {
+    "placeholder": "Enter your Token or API Key..."
+   },
+   "api_label": {
+    "text": "API key"
+   },
+   "connection_chip": {
+    "text": "● Not configured",
+    "tooltip": "Enter your credentials, then use Test."
+   },
+   "connection_summary": {
+    "text": "Google Gemini · gemini-3.5-flash-lite",
+    "tooltip": "Google Gemini · gemini-3.5-flash-lite"
+   },
+   "custom_url_input": {
+    "placeholder": "Default: paddleocr.aistudio-app.com",
+    "tooltip": "Custom API URL (default: https://paddleocr.aistudio-app.com/api/v2/ocr/jobs)"
+   },
+   "prompt_input": {
+    "placeholder": ""
+   },
+   "secret_code_input": {
+    "placeholder": "Enter Secret Code (Textin)..."
+   },
+   "toggle_prompt_btn": {
+    "text": "OCR prompt  ▸"
+   }
+  },
+  "1": {
+   "api_key_input": {
+    "placeholder": "Enter your Token or API Key..."
+   },
+   "api_label": {
+    "text": "API key"
+   },
+   "connection_chip": {
+    "text": "● Not configured",
+    "tooltip": "Enter your credentials, then use Test."
+   },
+   "connection_summary": {
+    "text": "Baidu PaddleOCR-VL",
+    "tooltip": "Baidu PaddleOCR-VL"
+   },
+   "custom_url_input": {
+    "placeholder": "Default: paddleocr.aistudio-app.com",
+    "tooltip": "Custom API URL (default: https://paddleocr.aistudio-app.com/api/v2/ocr/jobs)"
+   },
+   "image_batch_spin": {
+    "tooltip": "Non-Gemini engines process 1 image at a time natively."
+   },
+   "prompt_input": {
+    "placeholder": "Custom Prompts disabled for this Engine."
+   },
+   "secret_code_input": {
+    "placeholder": "Enter Secret Code (Textin)..."
+   },
+   "toggle_prompt_btn": {
+    "text": "OCR prompt  ▸"
+   }
+  },
+  "2": {
+   "api_key_input": {
+    "placeholder": "Enter your Textin App ID..."
+   },
+   "api_label": {
+    "text": "App ID"
+   },
+   "connection_chip": {
+    "text": "● Not configured",
+    "tooltip": "Enter your credentials, then use Test."
+   },
+   "connection_summary": {
+    "text": "Textin",
+    "tooltip": "Textin"
+   },
+   "custom_url_input": {
+    "placeholder": "Default: paddleocr.aistudio-app.com",
+    "tooltip": "Custom API URL (default: https://paddleocr.aistudio-app.com/api/v2/ocr/jobs)"
+   },
+   "image_batch_spin": {
+    "tooltip": "Non-Gemini engines process 1 image at a time natively."
+   },
+   "prompt_input": {
+    "placeholder": "Custom Prompts disabled for this Engine."
+   },
+   "secret_code_input": {
+    "placeholder": "Enter Secret Code (Textin)..."
+   },
+   "toggle_prompt_btn": {
+    "text": "OCR prompt  ▸"
+   }
+  },
+  "3": {
+   "api_key_input": {
+    "placeholder": "Enter your MinerU token…"
+   },
+   "api_label": {
+    "text": "API token"
+   },
+   "connection_chip": {
+    "text": "● Not configured",
+    "tooltip": "Enter your credentials, then use Test."
+   },
+   "connection_summary": {
+    "text": "MinerU",
+    "tooltip": "MinerU"
+   },
+   "custom_url_input": {
+    "placeholder": "Default: paddleocr.aistudio-app.com",
+    "tooltip": "Custom API URL (default: https://paddleocr.aistudio-app.com/api/v2/ocr/jobs)"
+   },
+   "image_batch_spin": {
+    "tooltip": "Non-Gemini engines process 1 image at a time natively."
+   },
+   "prompt_input": {
+    "placeholder": "Custom Prompts disabled for this Engine."
+   },
+   "secret_code_input": {
+    "placeholder": "Enter Secret Code (Textin)..."
+   },
+   "toggle_prompt_btn": {
+    "text": "OCR prompt  ▸"
+   }
+  }
+ },
+ "progress": {
+  "batches": "2 of 3 batches processed",
+  "starting": "Starting…",
+  "stopping": "Stopping… waiting for the current request to finish",
+  "stopping_close": "Stopping… the window closes when the current request ends",
+  "subject": "book.pdf",
+  "working": "working…"
+ },
+ "prompt_closed": "OCR prompt  ▸",
+ "prompt_open": "OCR prompt  ▾",
+ "response_after_issues": "",
+ "static_texts_at_start": [
+  [
+   "QCheckBox",
+   "All pages",
+   "Process every page of each PDF. Untick to choose a page range."
+  ],
+  [
+   "QCheckBox",
+   "Also save Word (.docx)",
+   "Exports a .docx file with correct Right-to-Left direction for Arabic text.\nApplies to both images and PDFs."
+  ],
+  [
+   "QCheckBox",
+   "Binarize (Otsu)",
+   "Advanced binarization (Otsu) - recommended for scanned books"
+  ],
+  [
+   "QCheckBox",
+   "Download figures",
+   "Save the charts and figures the engine finds into a folder next to the result. Baidu and MinerU only."
+  ],
+  [
+   "QCheckBox",
+   "Reduce noise",
+   "Morphological noise reduction (salt-and-pepper speckles)"
+  ],
+  [
+   "QCheckBox",
+   "Upload PDF directly",
+   "Native PDF mode: send the PDF to the engine as it is instead of rendering pages locally. Baidu, TextIn and MinerU only."
+  ],
+  [
+   "QGroupBox",
+   "Engine",
+   ""
+  ],
+  [
+   "QGroupBox",
+   "Files",
+   ""
+  ],
+  [
+   "QGroupBox",
+   "Options",
+   ""
+  ],
+  [
+   "QLabel",
+   "API URL",
+   ""
+  ],
+  [
+   "QLabel",
+   "API key",
+   ""
+  ],
+  [
+   "QLabel",
+   "Add images or PDFs to begin",
+   "Add images or PDFs to begin"
+  ],
+  [
+   "QLabel",
+   "Batches and columns",
+   ""
+  ],
+  [
+   "QLabel",
+   "Columns",
+   ""
+  ],
+  [
+   "QLabel",
+   "Gemini batch size (pages)",
+   ""
+  ],
+  [
+   "QLabel",
+   "Google Gemini · gemini-3.5-flash-lite",
+   "Google Gemini · gemini-3.5-flash-lite"
+  ],
+  [
+   "QLabel",
+   "Image pre-processing",
+   ""
+  ],
+  [
+   "QLabel",
+   "Language",
+   ""
+  ],
+  [
+   "QLabel",
+   "Markdown",
+   ""
+  ],
+  [
+   "QLabel",
+   "Model",
+   ""
+  ],
+  [
+   "QLabel",
+   "PDF render DPI",
+   ""
+  ],
+  [
+   "QLabel",
+   "Prompt for Gemini",
+   ""
+  ],
+  [
+   "QLabel",
+   "Proxy",
+   ""
+  ],
+  [
+   "QLabel",
+   "Resize factor",
+   ""
+  ],
+  [
+   "QLabel",
+   "Result",
+   ""
+  ],
+  [
+   "QLabel",
+   "Secret code",
+   ""
+  ],
+  [
+   "QLabel",
+   "Task",
+   ""
+  ],
+  [
+   "QLabel",
+   "The page range applies to PDFs. Add a PDF to use it.",
+   ""
+  ],
+  [
+   "QLabel",
+   "Wait between batches (s)",
+   ""
+  ],
+  [
+   "QLabel",
+   "from",
+   ""
+  ],
+  [
+   "QLabel",
+   "to",
+   ""
+  ],
+  [
+   "QLabel",
+   "● Not configured",
+   "Enter your credentials, then use Test."
+  ],
+  [
+   "QPushButton",
+   "",
+   ""
+  ],
+  [
+   "QPushButton",
+   "Add PDFs…",
+   ""
+  ],
+  [
+   "QPushButton",
+   "Add images / folder…",
+   ""
+  ],
+  [
+   "QPushButton",
+   "Advanced settings  ▸",
+   ""
+  ],
+  [
+   "QPushButton",
+   "Clear",
+   "Clear the inputs and the results"
+  ],
+  [
+   "QPushButton",
+   "Copy for Word",
+   "Copies rich text that keeps Arabic/RTL direction when pasted into Word"
+  ],
+  [
+   "QPushButton",
+   "Details  ▸",
+   ""
+  ],
+  [
+   "QPushButton",
+   "Edit connection  ▾",
+   ""
+  ],
+  [
+   "QPushButton",
+   "Export settings",
+   ""
+  ],
+  [
+   "QPushButton",
+   "Import settings",
+   ""
+  ],
+  [
+   "QPushButton",
+   "OCR prompt  ▸",
+   ""
+  ],
+  [
+   "QPushButton",
+   "Pricing",
+   ""
+  ],
+  [
+   "QPushButton",
+   "Save…",
+   ""
+  ],
+  [
+   "QPushButton",
+   "Start OCR",
+   ""
+  ],
+  [
+   "QPushButton",
+   "Stop",
+   ""
+  ],
+  [
+   "QPushButton",
+   "Test",
+   "Check access to the selected service. For Gemini this only checks model metadata."
+  ],
+  [
+   "QPushButton",
+   "View",
+   ""
+  ]
+ ],
+ "status_bar_messages": [
+  "✅ Task finished perfectly with no errors.",
+  "✅ Partial result received...",
+  "❌ Error: boom",
+  "🧹 All inputs and results cleared.",
+  "❌ Missing Credentials",
+  "❌ Missing Secret Code",
+  "✅ Settings Exported",
+  "✅ Settings Imported",
+  "✅ Saved as Word in: <TMP>/r.docx",
+  "✅ Saved as text in: <TMP>/r.md",
+  "✅ Saved as text in: <TMP>/r2.md",
+  "✅ Saved as Table (CSV) in: <TMP>/r.csv",
+  "✅ Saved as text in: <TMP>/r.txt",
+  "❌ Table conversion failed: Exception. Saved as plain text instead.",
+  "📋 Copied. Paste into Word to keep Arabic/RTL direction."
+ ],
+ "summary_baidu": "Baidu PaddleOCR-VL",
+ "summary_baidu_custom": "Baidu PaddleOCR-VL · custom URL",
+ "summary_gemini": "Google Gemini · gemini-3.5-flash-lite",
+ "widgets_at_start": {
+  "all_pages_checkbox": {
+   "text": "All pages",
+   "tooltip": "Process every page of each PDF. Untick to choose a page range."
+  },
+  "api_key_input": {
+   "placeholder": "Enter your Token or API Key..."
+  },
+  "api_label": {
+   "text": "API key"
+  },
+  "autosave_docx_checkbox": {
+   "text": "Also save Word (.docx)",
+   "tooltip": "Exports a .docx file with correct Right-to-Left direction for Arabic text.\nApplies to both images and PDFs."
+  },
+  "baidu_prompt_combo": {
+   "items": [
+    "ocr",
+    "table",
+    "formula",
+    "chart"
+   ]
+  },
+  "binarization_checkbox": {
+   "text": "Binarize (Otsu)",
+   "tooltip": "Advanced binarization (Otsu) - recommended for scanned books"
+  },
+  "clear_button": {
+   "text": "Clear",
+   "tooltip": "Clear the inputs and the results"
+  },
+  "columns_spin": {
+   "tooltip": "Automatic column splitting: choose 2 or 3 for multi-column dictionaries."
+  },
+  "connection_chip": {
+   "text": "● Not configured",
+   "tooltip": "Enter your credentials, then use Test."
+  },
+  "connection_summary": {
+   "text": "Google Gemini · gemini-3.5-flash-lite",
+   "tooltip": "Google Gemini · gemini-3.5-flash-lite"
+  },
+  "copy_word_button": {
+   "text": "Copy for Word",
+   "tooltip": "Copies rich text that keeps Arabic/RTL direction when pasted into Word"
+  },
+  "custom_url_input": {
+   "placeholder": "Default: paddleocr.aistudio-app.com",
+   "tooltip": "Custom API URL (default: https://paddleocr.aistudio-app.com/api/v2/ocr/jobs)"
+  },
+  "denoising_checkbox": {
+   "text": "Reduce noise",
+   "tooltip": "Morphological noise reduction (salt-and-pepper speckles)"
+  },
+  "details_button": {
+   "text": "Details  ▸"
+  },
+  "download_figures_checkbox": {
+   "text": "Download figures",
+   "tooltip": "Save the charts and figures the engine finds into a folder next to the result. Baidu and MinerU only."
+  },
+  "edit_connection_button": {
+   "text": "Edit connection  ▾"
+  },
+  "engine_combo": {
+   "items": [
+    "Google Gemini",
+    "Baidu PaddleOCR-VL",
+    "Textin",
+    "MinerU"
+   ]
+  },
+  "export_settings_button": {
+   "text": "Export settings"
+  },
+  "image_path_display": {
+   "placeholder": "None"
+  },
+  "import_settings_button": {
+   "text": "Import settings"
+  },
+  "issues_button": {
+   "text": ""
+  },
+  "language_combo": {
+   "items": [
+    "English",
+    "简体中文"
+   ]
+  },
+  "log_output": {
+   "placeholder": ""
+  },
+  "model_combo": {
+   "items": [
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-3.8-flash"
+   ]
+  },
+  "native_pdf_checkbox": {
+   "text": "Upload PDF directly",
+   "tooltip": "Native PDF mode: send the PDF to the engine as it is instead of rendering pages locally. Baidu, TextIn and MinerU only."
+  },
+  "pages_hint": {
+   "text": "The page range applies to PDFs. Add a PDF to use it."
+  },
+  "pdf_path_display": {
+   "placeholder": "None"
+  },
+  "pricing_button": {
+   "text": "Pricing"
+  },
+  "prompt_input": {
+   "placeholder": ""
+  },
+  "proxy_input": {
+   "placeholder": "Optional, e.g. 127.0.0.1:8888",
+   "tooltip": "Local proxy. Leave empty if you do not need one."
+  },
+  "resize_factor_spin": {
+   "tooltip": "Shrink images before sending to save memory (1.00 = original size)"
+  },
+  "response_output": {
+   "placeholder": "Results appear here as each batch finishes."
+  },
+  "save_button": {
+   "text": "Save…"
+  },
+  "secret_code_input": {
+   "placeholder": "Enter Secret Code (Textin)..."
+  },
+  "select_file_button": {
+   "text": "Add PDFs…"
+  },
+  "select_image_button": {
+   "text": "Add images / folder…"
+  },
+  "send_button": {
+   "text": "Start OCR"
+  },
+  "status_label": {
+   "text": "Add images or PDFs to begin",
+   "tooltip": "Add images or PDFs to begin"
+  },
+  "stop_button": {
+   "text": "Stop"
+  },
+  "test_conn_button": {
+   "text": "Test",
+   "tooltip": "Check access to the selected service. For Gemini this only checks model metadata."
+  },
+  "theme_combo": {
+   "items": [
+    "Theme: System",
+    "Theme: Light",
+    "Theme: Dark"
+   ]
+  },
+  "toggle_prompt_btn": {
+   "text": "OCR prompt  ▸"
+  },
+  "toggle_settings_btn": {
+   "text": "Advanced settings  ▸"
+  },
+  "view_images_button": {
+   "text": "View"
+  }
+ },
+ "window_title": "OCRAIHub v3.3.0-rc.7 · Shawky Nasr"
+}
