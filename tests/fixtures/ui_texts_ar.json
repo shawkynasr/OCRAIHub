@@ -1,0 +1,676 @@
+{
+ "adv_closed": "إعدادات متقدمة  ◂",
+ "adv_open": "إعدادات متقدمة  ▾",
+ "chips": {
+  "configured": [
+   "● تم الإعداد",
+   "أدخلت بيانات الاتصال ولم تختبرها بعد."
+  ],
+  "failed": [
+   "● فشل الاختبار",
+   "فشل الاختبار الأخير. راجع التفاصيل."
+  ],
+  "none": [
+   "● غير مُعدّ",
+   "أدخل بيانات الاتصال ثم اضغط على «اختبار»."
+  ],
+  "testing": [
+   "● جارٍ الاختبار…",
+   "جارٍ الاتصال بالخادم…"
+  ],
+  "verified": [
+   "● تم التحقق من الاتصال",
+   "نجح اختبار الاتصال الأخير. يتطلب تغيير المحرك أو النموذج أو بيانات الدخول أو الوكيل أو العنوان إعادة الاختبار. جرّب استخراج النص بشكل منفصل."
+  ]
+ },
+ "details_closed": "التفاصيل  ◂",
+ "details_open": "التفاصيل  ▾",
+ "dialogs": [
+  [
+   "warning",
+   "مشكلات استخراج النص",
+   "عدد المشكلات التي تتطلب مراجعة: 1\n\n• Images Batch 1: boom"
+  ],
+  [
+   "warning",
+   "مشكلات استخراج النص",
+   "عدد المشكلات التي تتطلب مراجعة: 3\n\n• a\n• b\n• c"
+  ],
+  [
+   "warning",
+   "مشكلات العملية الأخيرة",
+   "• a\n• b\n• c"
+  ],
+  [
+   "question",
+   "استخراج النص ما زال جاريًا",
+   "هل تريد إيقاف الاستخراج وإغلاق النافذة بعد انتهاء الطلب الحالي؟ ستبقى النافذة مفتوحة إذا تعذر الحفظ."
+  ],
+  [
+   "question",
+   "تضمين بيانات الدخول؟",
+   "هل تريد تضمين مفاتيح API والرموز السرية وعناوين الوكيل أو الخدمة الخاصة؟\n\nيمكن لأي شخص لديه الملف قراءتها دون تشفير. ننصح باختيار «لا»."
+  ]
+ ],
+ "edit_closed": "تعديل الاتصال  ◂",
+ "edit_open": "تعديل الاتصال  ▾",
+ "finals": {
+  "cancelled": "توقفت العملية · لم يُستخرج أي نص",
+  "cancelled_bar": "أوقف المستخدم العملية.",
+  "completed": "اكتملت معالجة كل الدفعات",
+  "completed_bar": "اكتملت جميع المهام.",
+  "completed_with_issues": "اكتملت العملية مع وجود مشكلات · راجع التفاصيل",
+  "completed_with_issues_bar": "اكتملت العملية مع وجود مشكلات · راجع التفاصيل",
+  "failed": "فشلت العملية · راجع التفاصيل",
+  "failed_bar": "",
+  "weird": "انتهت العملية",
+  "weird_bar": ""
+ },
+ "idle": {
+  "0img_0pdf": "أضف صورًا أو ملفات PDF للبدء",
+  "0img_1pdf": "جاهز · ملفات PDF: ‏1",
+  "0img_2pdf": "جاهز · ملفات PDF: ‏2",
+  "1img_0pdf": "جاهز · الصور: 1",
+  "1img_1pdf": "جاهز · الصور: 1 + ملفات PDF: ‏1",
+  "1img_2pdf": "جاهز · الصور: 1 + ملفات PDF: ‏2",
+  "24img_0pdf": "جاهز · الصور: 24",
+  "24img_1pdf": "جاهز · الصور: 24 + ملفات PDF: ‏1",
+  "24img_2pdf": "جاهز · الصور: 24 + ملفات PDF: ‏2"
+ },
+ "issues_button": [
+  "",
+  "المشكلات: 1",
+  "المشكلات: 3"
+ ],
+ "log_lines": [
+  "أدخل بيانات الدخول أولًا لاختبار الاتصال.",
+  "أدخل الرمز السري لخدمة TextIn.",
+  "صُدّرت الإعدادات إلى <TMP>/settings.json",
+  "استُوردت الإعدادات من <TMP>/settings.json",
+  "تعذر استيراد الإعدادات (FileNotFoundError)",
+  "حُفظت النتيجة في <TMP>/r.docx",
+  "حُفظت النتيجة في <TMP>/r.md",
+  "حُفظت النتيجة في <TMP>/r2.md",
+  "حُفظت النتيجة في <TMP>/r.csv",
+  "حُفظت النتيجة في <TMP>/r.txt",
+  "تعذر إنشاء ملف CSV ‏(Exception). جارٍ الحفظ كنص في <TMP>/plain.txt",
+  "حُفظت النتيجة في <TMP>/plain.txt",
+  "عدد ملفات PDF المحمّلة: 2"
+ ],
+ "per_engine": {
+  "0": {
+   "api_key_input": {
+    "placeholder": "أدخل الرمز أو مفتاح API…"
+   },
+   "api_label": {
+    "text": "مفتاح API"
+   },
+   "connection_chip": {
+    "text": "● غير مُعدّ",
+    "tooltip": "أدخل بيانات الاتصال ثم اضغط على «اختبار»."
+   },
+   "connection_summary": {
+    "text": "Google Gemini · gemini-3.5-flash-lite",
+    "tooltip": "Google Gemini · gemini-3.5-flash-lite"
+   },
+   "custom_url_input": {
+    "placeholder": "الافتراضي: paddleocr.aistudio-app.com",
+    "tooltip": "عنوان الخدمة المخصص (الافتراضي: https://paddleocr.aistudio-app.com/api/v2/ocr/jobs)"
+   },
+   "prompt_input": {
+    "placeholder": ""
+   },
+   "secret_code_input": {
+    "placeholder": "أدخل الرمز السري لخدمة TextIn…"
+   },
+   "toggle_prompt_btn": {
+    "text": "تعليمات الاستخراج  ◂"
+   }
+  },
+  "1": {
+   "api_key_input": {
+    "placeholder": "أدخل الرمز أو مفتاح API…"
+   },
+   "api_label": {
+    "text": "مفتاح API"
+   },
+   "connection_chip": {
+    "text": "● غير مُعدّ",
+    "tooltip": "أدخل بيانات الاتصال ثم اضغط على «اختبار»."
+   },
+   "connection_summary": {
+    "text": "Baidu PaddleOCR-VL",
+    "tooltip": "Baidu PaddleOCR-VL"
+   },
+   "custom_url_input": {
+    "placeholder": "الافتراضي: paddleocr.aistudio-app.com",
+    "tooltip": "عنوان الخدمة المخصص (الافتراضي: https://paddleocr.aistudio-app.com/api/v2/ocr/jobs)"
+   },
+   "image_batch_spin": {
+    "tooltip": "تعالج المحركات الأخرى غير Gemini صورة واحدة في كل مرة."
+   },
+   "prompt_input": {
+    "placeholder": "هذا المحرك لا يدعم التعليمات المخصصة."
+   },
+   "secret_code_input": {
+    "placeholder": "أدخل الرمز السري لخدمة TextIn…"
+   },
+   "toggle_prompt_btn": {
+    "text": "تعليمات الاستخراج  ◂"
+   }
+  },
+  "2": {
+   "api_key_input": {
+    "placeholder": "أدخل معرّف تطبيق TextIn…"
+   },
+   "api_label": {
+    "text": "معرّف التطبيق"
+   },
+   "connection_chip": {
+    "text": "● غير مُعدّ",
+    "tooltip": "أدخل بيانات الاتصال ثم اضغط على «اختبار»."
+   },
+   "connection_summary": {
+    "text": "Textin",
+    "tooltip": "Textin"
+   },
+   "custom_url_input": {
+    "placeholder": "الافتراضي: paddleocr.aistudio-app.com",
+    "tooltip": "عنوان الخدمة المخصص (الافتراضي: https://paddleocr.aistudio-app.com/api/v2/ocr/jobs)"
+   },
+   "image_batch_spin": {
+    "tooltip": "تعالج المحركات الأخرى غير Gemini صورة واحدة في كل مرة."
+   },
+   "prompt_input": {
+    "placeholder": "هذا المحرك لا يدعم التعليمات المخصصة."
+   },
+   "secret_code_input": {
+    "placeholder": "أدخل الرمز السري لخدمة TextIn…"
+   },
+   "toggle_prompt_btn": {
+    "text": "تعليمات الاستخراج  ◂"
+   }
+  },
+  "3": {
+   "api_key_input": {
+    "placeholder": "أدخل رمز MinerU…"
+   },
+   "api_label": {
+    "text": "رمز API"
+   },
+   "connection_chip": {
+    "text": "● غير مُعدّ",
+    "tooltip": "أدخل بيانات الاتصال ثم اضغط على «اختبار»."
+   },
+   "connection_summary": {
+    "text": "MinerU",
+    "tooltip": "MinerU"
+   },
+   "custom_url_input": {
+    "placeholder": "الافتراضي: paddleocr.aistudio-app.com",
+    "tooltip": "عنوان الخدمة المخصص (الافتراضي: https://paddleocr.aistudio-app.com/api/v2/ocr/jobs)"
+   },
+   "image_batch_spin": {
+    "tooltip": "تعالج المحركات الأخرى غير Gemini صورة واحدة في كل مرة."
+   },
+   "prompt_input": {
+    "placeholder": "هذا المحرك لا يدعم التعليمات المخصصة."
+   },
+   "secret_code_input": {
+    "placeholder": "أدخل الرمز السري لخدمة TextIn…"
+   },
+   "toggle_prompt_btn": {
+    "text": "تعليمات الاستخراج  ◂"
+   }
+  }
+ },
+ "progress": {
+  "batches": "الدفعات المعالَجة: 2 من 3",
+  "starting": "جارٍ البدء…",
+  "stopping": "جارٍ الإيقاف… بانتظار انتهاء الطلب الحالي",
+  "stopping_close": "جارٍ الإيقاف… ستُغلق النافذة عند انتهاء الطلب الحالي",
+  "subject": "book.pdf",
+  "working": "جارٍ العمل…"
+ },
+ "prompt_closed": "تعليمات الاستخراج  ◂",
+ "prompt_open": "تعليمات الاستخراج  ▾",
+ "response_after_issues": "",
+ "static_texts_at_start": [
+  [
+   "QCheckBox",
+   "إزالة التشويش",
+   "تقليل تشويش الملح والفلفل بالمعالجة المورفولوجية"
+  ],
+  [
+   "QCheckBox",
+   "تحويل ثنائي (Otsu)",
+   "تحويل ثنائي متقدم بطريقة Otsu يُنصح به للكتب الممسوحة ضوئيًا"
+  ],
+  [
+   "QCheckBox",
+   "تنزيل الأشكال",
+   "حفظ المخططات والأشكال المكتشفة في مجلد بجوار النتيجة. متاح فقط مع Baidu وMinerU."
+  ],
+  [
+   "QCheckBox",
+   "حفظ نسخة Word أيضًا (.docx)",
+   "حفظ مستند Word باتجاه الكتابة من اليمين إلى اليسار للنص العربي. ينطبق على الصور وملفات PDF."
+  ],
+  [
+   "QCheckBox",
+   "رفع ملف PDF مباشرة",
+   "رفع ملف PDF مباشرة إلى المحرك دون تحويل صفحاته إلى صور محليًا. متاح مع Baidu وTextIn وMinerU فقط."
+  ],
+  [
+   "QCheckBox",
+   "كل الصفحات",
+   "معالجة كل صفحات كل ملف PDF. أزل علامة الاختيار لتحديد نطاق الصفحات."
+  ],
+  [
+   "QGroupBox",
+   "الخيارات",
+   ""
+  ],
+  [
+   "QGroupBox",
+   "الملفات",
+   ""
+  ],
+  [
+   "QGroupBox",
+   "محرك التعرف",
+   ""
+  ],
+  [
+   "QLabel",
+   "Google Gemini · gemini-3.5-flash-lite",
+   "Google Gemini · gemini-3.5-flash-lite"
+  ],
+  [
+   "QLabel",
+   "Markdown",
+   ""
+  ],
+  [
+   "QLabel",
+   "أضف صورًا أو ملفات PDF للبدء",
+   "أضف صورًا أو ملفات PDF للبدء"
+  ],
+  [
+   "QLabel",
+   "إلى صفحة",
+   ""
+  ],
+  [
+   "QLabel",
+   "الانتظار بين الدفعات (ث)",
+   ""
+  ],
+  [
+   "QLabel",
+   "الدفعات والأعمدة",
+   ""
+  ],
+  [
+   "QLabel",
+   "الرمز السري",
+   ""
+  ],
+  [
+   "QLabel",
+   "المعالجة المسبقة للصور",
+   ""
+  ],
+  [
+   "QLabel",
+   "المهمة",
+   ""
+  ],
+  [
+   "QLabel",
+   "النتيجة",
+   ""
+  ],
+  [
+   "QLabel",
+   "النموذج",
+   ""
+  ],
+  [
+   "QLabel",
+   "الوكيل",
+   ""
+  ],
+  [
+   "QLabel",
+   "تعليمات Gemini",
+   ""
+  ],
+  [
+   "QLabel",
+   "حجم دفعة Gemini بالصفحات",
+   ""
+  ],
+  [
+   "QLabel",
+   "دقة تحويل PDF ‏(DPI)",
+   ""
+  ],
+  [
+   "QLabel",
+   "عدد الأعمدة",
+   ""
+  ],
+  [
+   "QLabel",
+   "عنوان API",
+   ""
+  ],
+  [
+   "QLabel",
+   "لغة الواجهة",
+   ""
+  ],
+  [
+   "QLabel",
+   "مفتاح API",
+   ""
+  ],
+  [
+   "QLabel",
+   "من صفحة",
+   ""
+  ],
+  [
+   "QLabel",
+   "نسبة تغيير الحجم",
+   ""
+  ],
+  [
+   "QLabel",
+   "يخص نطاق الصفحات ملفات PDF فقط. أضف ملفًا لتحديد النطاق.",
+   ""
+  ],
+  [
+   "QLabel",
+   "● غير مُعدّ",
+   "أدخل بيانات الاتصال ثم اضغط على «اختبار»."
+  ],
+  [
+   "QPushButton",
+   "",
+   ""
+  ],
+  [
+   "QPushButton",
+   "إضافة صور أو مجلد…",
+   ""
+  ],
+  [
+   "QPushButton",
+   "إضافة ملفات PDF…",
+   ""
+  ],
+  [
+   "QPushButton",
+   "إعدادات متقدمة  ◂",
+   ""
+  ],
+  [
+   "QPushButton",
+   "إيقاف",
+   ""
+  ],
+  [
+   "QPushButton",
+   "اختبار",
+   "اختبار الوصول إلى الخدمة المختارة. يقتصر اختبار Gemini على بيانات النموذج."
+  ],
+  [
+   "QPushButton",
+   "استيراد الإعدادات",
+   ""
+  ],
+  [
+   "QPushButton",
+   "الأسعار",
+   ""
+  ],
+  [
+   "QPushButton",
+   "التفاصيل  ◂",
+   ""
+  ],
+  [
+   "QPushButton",
+   "بدء استخراج النص",
+   ""
+  ],
+  [
+   "QPushButton",
+   "تصدير الإعدادات",
+   ""
+  ],
+  [
+   "QPushButton",
+   "تعديل الاتصال  ▾",
+   ""
+  ],
+  [
+   "QPushButton",
+   "تعليمات الاستخراج  ◂",
+   ""
+  ],
+  [
+   "QPushButton",
+   "حفظ باسم…",
+   ""
+  ],
+  [
+   "QPushButton",
+   "عرض",
+   ""
+  ],
+  [
+   "QPushButton",
+   "مسح",
+   "مسح المدخلات والنتائج"
+  ],
+  [
+   "QPushButton",
+   "نسخ إلى Word",
+   "نسخ نص منسق يحافظ على اتجاه الكتابة العربية عند لصقه في Word"
+  ]
+ ],
+ "status_bar_messages": [
+  "اكتملت المهمة دون أخطاء.",
+  "وصلت نتيجة جزئية…",
+  "خطأ: boom",
+  "مُسحت جميع المدخلات والنتائج.",
+  "بيانات الدخول ناقصة",
+  "الرمز السري مفقود",
+  "تم تصدير الإعدادات",
+  "تم استيراد الإعدادات",
+  "حُفظ مستند Word في <TMP>/r.docx",
+  "حُفظ النص في <TMP>/r.md",
+  "حُفظ النص في <TMP>/r2.md",
+  "حُفظ الجدول بصيغة CSV في <TMP>/r.csv",
+  "حُفظ النص في <TMP>/r.txt",
+  "تعذر تحويل الجدول (Exception). حُفظ الملف كنص عادي.",
+  "تم النسخ. الصق النص في Word للحفاظ على اتجاه الكتابة العربية."
+ ],
+ "summary_baidu": "Baidu PaddleOCR-VL",
+ "summary_baidu_custom": "Baidu PaddleOCR-VL · عنوان مخصص",
+ "summary_gemini": "Google Gemini · gemini-3.5-flash-lite",
+ "widgets_at_start": {
+  "all_pages_checkbox": {
+   "text": "كل الصفحات",
+   "tooltip": "معالجة كل صفحات كل ملف PDF. أزل علامة الاختيار لتحديد نطاق الصفحات."
+  },
+  "api_key_input": {
+   "placeholder": "أدخل الرمز أو مفتاح API…"
+  },
+  "api_label": {
+   "text": "مفتاح API"
+  },
+  "autosave_docx_checkbox": {
+   "text": "حفظ نسخة Word أيضًا (.docx)",
+   "tooltip": "حفظ مستند Word باتجاه الكتابة من اليمين إلى اليسار للنص العربي. ينطبق على الصور وملفات PDF."
+  },
+  "baidu_prompt_combo": {
+   "items": [
+    "ocr",
+    "table",
+    "formula",
+    "chart"
+   ]
+  },
+  "binarization_checkbox": {
+   "text": "تحويل ثنائي (Otsu)",
+   "tooltip": "تحويل ثنائي متقدم بطريقة Otsu يُنصح به للكتب الممسوحة ضوئيًا"
+  },
+  "clear_button": {
+   "text": "مسح",
+   "tooltip": "مسح المدخلات والنتائج"
+  },
+  "columns_spin": {
+   "tooltip": "تقسيم الأعمدة تلقائيًا. اختر 2 أو 3 للمعاجم متعددة الأعمدة."
+  },
+  "connection_chip": {
+   "text": "● غير مُعدّ",
+   "tooltip": "أدخل بيانات الاتصال ثم اضغط على «اختبار»."
+  },
+  "connection_summary": {
+   "text": "Google Gemini · gemini-3.5-flash-lite",
+   "tooltip": "Google Gemini · gemini-3.5-flash-lite"
+  },
+  "copy_word_button": {
+   "text": "نسخ إلى Word",
+   "tooltip": "نسخ نص منسق يحافظ على اتجاه الكتابة العربية عند لصقه في Word"
+  },
+  "custom_url_input": {
+   "placeholder": "الافتراضي: paddleocr.aistudio-app.com",
+   "tooltip": "عنوان الخدمة المخصص (الافتراضي: https://paddleocr.aistudio-app.com/api/v2/ocr/jobs)"
+  },
+  "denoising_checkbox": {
+   "text": "إزالة التشويش",
+   "tooltip": "تقليل تشويش الملح والفلفل بالمعالجة المورفولوجية"
+  },
+  "details_button": {
+   "text": "التفاصيل  ◂"
+  },
+  "download_figures_checkbox": {
+   "text": "تنزيل الأشكال",
+   "tooltip": "حفظ المخططات والأشكال المكتشفة في مجلد بجوار النتيجة. متاح فقط مع Baidu وMinerU."
+  },
+  "edit_connection_button": {
+   "text": "تعديل الاتصال  ▾"
+  },
+  "engine_combo": {
+   "items": [
+    "Google Gemini",
+    "Baidu PaddleOCR-VL",
+    "Textin",
+    "MinerU"
+   ]
+  },
+  "export_settings_button": {
+   "text": "تصدير الإعدادات"
+  },
+  "image_path_display": {
+   "placeholder": "لم يتم الاختيار"
+  },
+  "import_settings_button": {
+   "text": "استيراد الإعدادات"
+  },
+  "issues_button": {
+   "text": ""
+  },
+  "language_combo": {
+   "items": [
+    "English",
+    "简体中文",
+    "العربية"
+   ]
+  },
+  "log_output": {
+   "placeholder": ""
+  },
+  "model_combo": {
+   "items": [
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-3.8-flash"
+   ]
+  },
+  "native_pdf_checkbox": {
+   "text": "رفع ملف PDF مباشرة",
+   "tooltip": "رفع ملف PDF مباشرة إلى المحرك دون تحويل صفحاته إلى صور محليًا. متاح مع Baidu وTextIn وMinerU فقط."
+  },
+  "pages_hint": {
+   "text": "يخص نطاق الصفحات ملفات PDF فقط. أضف ملفًا لتحديد النطاق."
+  },
+  "pdf_path_display": {
+   "placeholder": "لم يتم الاختيار"
+  },
+  "pricing_button": {
+   "text": "الأسعار"
+  },
+  "prompt_input": {
+   "placeholder": ""
+  },
+  "proxy_input": {
+   "placeholder": "اختياري، مثل 127.0.0.1:8888",
+   "tooltip": "وكيل محلي. اترك الحقل فارغًا إن لم تكن بحاجة إليه."
+  },
+  "resize_factor_spin": {
+   "tooltip": "تصغير الصور قبل الإرسال لتوفير الذاكرة (1.00 للحجم الأصلي)"
+  },
+  "response_output": {
+   "placeholder": "تظهر النتائج هنا عند اكتمال كل دفعة."
+  },
+  "save_button": {
+   "text": "حفظ باسم…"
+  },
+  "secret_code_input": {
+   "placeholder": "أدخل الرمز السري لخدمة TextIn…"
+  },
+  "select_file_button": {
+   "text": "إضافة ملفات PDF…"
+  },
+  "select_image_button": {
+   "text": "إضافة صور أو مجلد…"
+  },
+  "send_button": {
+   "text": "بدء استخراج النص"
+  },
+  "status_label": {
+   "text": "أضف صورًا أو ملفات PDF للبدء",
+   "tooltip": "أضف صورًا أو ملفات PDF للبدء"
+  },
+  "stop_button": {
+   "text": "إيقاف"
+  },
+  "test_conn_button": {
+   "text": "اختبار",
+   "tooltip": "اختبار الوصول إلى الخدمة المختارة. يقتصر اختبار Gemini على بيانات النموذج."
+  },
+  "theme_combo": {
+   "items": [
+    "المظهر: النظام",
+    "المظهر: فاتح",
+    "المظهر: داكن"
+   ]
+  },
+  "toggle_prompt_btn": {
+   "text": "تعليمات الاستخراج  ◂"
+  },
+  "toggle_settings_btn": {
+   "text": "إعدادات متقدمة  ◂"
+  },
+  "view_images_button": {
+   "text": "عرض"
+  }
+ },
+ "window_title": "OCRAIHub v3.3.0-rc.8 · Shawky Nasr"
+}

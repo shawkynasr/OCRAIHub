@@ -175,6 +175,14 @@ class ThemeManager(QObject):
                 if family in QFontDatabase.families():
                     font.setFamily(family)
                     break
+        if getattr(self.app, "_ocr_language", "en") == "ar":
+            for family in ("Geeza Pro", "Segoe UI", "Noto Sans Arabic", "DejaVu Sans"):
+                if family in QFontDatabase.families():
+                    font.setFamily(family)
+                    break
         self.app.setFont(font)
         self.app.setPalette(make_palette(p))
-        self.app.setStyleSheet(build_qss(p))
+        style = build_qss(p)
+        if getattr(self.app, "_ocr_language", "en") == "ar":
+            style = style.replace("text-align: left", "text-align: right")
+        self.app.setStyleSheet(style)

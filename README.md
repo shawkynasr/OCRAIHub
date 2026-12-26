@@ -12,9 +12,9 @@ Currently supports **Google Gemini**, **Baidu PaddleOCR-VL (1.6)**, **TextIn (v1
 
 ---
 
-## Version 3.3.0-rc.7
+## Version 3.3.0-rc.8
 
-* Select **English** or **简体中文** next to Appearance while idle. The choice is remembered. Prompts, recognized text, existing logs and Arabic right-to-left export stay unchanged.
+* Select **English**, **العربية** or **简体中文** next to Appearance while idle. The choice is remembered. Prompts, recognized text, existing logs and Arabic right-to-left export stay unchanged.
 * Gemini defaults to `gemini-3.5-flash-lite`. Other choices are `gemini-3.1-flash-lite` and `gemini-3.8-flash`. Check [Google's pricing](https://aistudio.google.com/docs/pricing) before running a job. Test Connection checks the selected model's metadata. Run a small image separately to verify OCR.
 * Settings now use model IDs. If an old model is unavailable at import, select a replacement. Automatic saves try a numbered name when a file already exists. If saving fails, use Save to recover your results. Check Issues for missing or incomplete batches before using the output.
 

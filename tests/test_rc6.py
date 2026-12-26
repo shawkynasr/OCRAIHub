@@ -140,7 +140,7 @@ class RC6(unittest.TestCase):
         client.close.assert_called_once()
 
     def test_proxy_and_endpoint_export_consent(self):
-        window = m.GeminiApp()
+        window = m.GeminiApp(m.QSettings(str(self.root / "settings.ini"), m.QSettings.IniFormat))
         proxy = f"http://user:{PRIVATE}@localhost:8080"
         url = f"https://example.invalid/ocr?token={PRIVATE}"
         window.proxy_input.setText(proxy)
@@ -164,7 +164,7 @@ class RC6(unittest.TestCase):
         self.assertNotIn(PRIVATE, str(result))
 
     def test_no_proxy_mutation_during_real_worker(self):
-        window = m.GeminiApp()
+        window = m.GeminiApp(m.QSettings(str(self.root / "settings.ini"), m.QSettings.IniFormat))
         window.engine_combo.setCurrentIndex(2)
         window.api_key_input.setText("app")
         window.secret_code_input.setText("secret")
@@ -208,7 +208,7 @@ class RC6(unittest.TestCase):
         self.assertTrue(zipfile.is_zipfile(self.root / "race_2.docx"))
 
     def test_stop_and_close_recovers_after_write_failure(self):
-        window = m.GeminiApp()
+        window = m.GeminiApp(m.QSettings(str(self.root / "settings.ini"), m.QSettings.IniFormat))
         window.show()
         window.engine_combo.setCurrentIndex(2)
         window.api_key_input.setText("app")

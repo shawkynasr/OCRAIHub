@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.3.0-rc.8 (candidate)
+
+* Added Arabic with mirrored controls and left-to-right technical fields. Switching languages preserves prompts and results.
+* Added an original OCRAIHub icon for the application window, Windows executable and macOS bundle.
+* Extended the language checks to Arabic and verified that the application can load its icon.
+
 ## 3.3.0-rc.7 (candidate)
 
 * Switch between English and Simplified Chinese while idle. OCRAIHub remembers the selection. Prompts, recognized text and existing log entries remain intact.

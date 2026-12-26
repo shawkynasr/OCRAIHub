@@ -42,11 +42,13 @@ from rtl_export import (
 )
 from PySide6.QtCore import QMimeData
 from theme import ThemeManager, MODES as THEME_MODES
+from pathlib import Path
+from PySide6.QtGui import QIcon
 from i18n import tr, tr_count, set_language, current_language
 from PySide6.QtCore import QTranslator, QLibraryInfo, QUrl, QSignalBlocker
 from PySide6.QtGui import QDesktopServices, QTextCursor
 
-APP_VERSION = "3.3.0-rc.7"
+APP_VERSION = "3.3.0-rc.8"
 GEMINI_MODELS = ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash")
 RC6_MODELS = ("gemini-2.5-pro", "gemini-2.5-flash", "gemini-3.5-flash-lite",
               "gemini-3.1-pro-preview", "gemini-3.1-flash-lite", "gemini-3-flash-preview",
@@ -540,7 +542,7 @@ class ImagePreviewDialog(QDialog):
         self.setWindowTitle(tr("preview.title"))
         self.setMinimumSize(600, 500)
         self.setModal(True)
-        self.setLayoutDirection(Qt.LeftToRight)
+        self.setLayoutDirection(Qt.RightToLeft if current_language() == "ar" else Qt.LeftToRight)
         self.image_paths = image_paths
         self.current_index = 0
         layout = QVBoxLayout(self)
@@ -1878,7 +1880,7 @@ class GeminiApp(QMainWindow):
         self.setWindowTitle(tr("app.title", version=APP_VERSION))
         self.setGeometry(100, 100, 1200, 800)
         self.setMinimumSize(880, 560)
-        self.setLayoutDirection(Qt.LeftToRight)
+        self.setLayoutDirection(Qt.RightToLeft if current_language() == "ar" else Qt.LeftToRight)
 
         self.VLM_MODELS_LIST = GEMINI_MODELS
 
@@ -1897,6 +1899,14 @@ class GeminiApp(QMainWindow):
 
         self.theme_manager = ThemeManager(QApplication.instance(), self.preferences)
         self._build_ui()
+        for field in (self.api_key_input, self.secret_code_input, self.proxy_input,
+                      self.custom_url_input, self.engine_combo, self.model_combo,
+                      self.image_path_display, self.pdf_path_display):
+            field.setLayoutDirection(Qt.LeftToRight)
+        for editor in (self.prompt_input, self.response_output):
+            option = editor.document().defaultTextOption()
+            option.setTextDirection(Qt.LayoutDirectionAuto)
+            editor.document().setDefaultTextOption(option)
 
         # --- 4. Status Bar and Connections ---
         self.status_bar = QStatusBar()
@@ -1939,14 +1949,17 @@ class GeminiApp(QMainWindow):
         set_language(code)
         app = QApplication.instance()
         app._ocr_language = current_language()
+        direction = Qt.RightToLeft if current_language() == "ar" else Qt.LeftToRight
+        app.setLayoutDirection(direction)
+        self.setLayoutDirection(direction)
         old = getattr(app, "_ocr_qt_translator", None)
         if old is not None:
             app.removeTranslator(old)
             app._ocr_qt_translator = None
-        if current_language() == "zh":
+        if current_language() in ("zh", "ar"):
             translator = QTranslator()
             folder = QLibraryInfo.path(QLibraryInfo.TranslationsPath)
-            if translator.load("qtbase_zh_CN", folder):
+            if translator.load("qtbase_ar" if current_language() == "ar" else "qtbase_zh_CN", folder):
                 app.installTranslator(translator)
                 app._ocr_qt_translator = translator
 
@@ -2304,6 +2317,7 @@ class GeminiApp(QMainWindow):
         self.language_combo = QComboBox()
         self.language_combo.addItem("English", "en")
         self.language_combo.addItem("简体中文", "zh")
+        self.language_combo.addItem("العربية", "ar")
         self.language_combo.setCurrentIndex(self.language_combo.findData(current_language()))
         preferences.addWidget(label(lambda: tr("field.language")))
         preferences.addWidget(self.language_combo, 1)
@@ -3174,15 +3188,18 @@ class GeminiApp(QMainWindow):
 # --- 4. Run Application ---
 if __name__ == "__main__":
     app = QApplication(sys.argv)
+    app.setWindowIcon(QIcon(str(Path(__file__).resolve().parent / "assets" / "OCRAIHub.png")))
     if "--check-locales" in sys.argv:
         # Exercise the frozen app without modifying the user's settings or going online.
         with tempfile.TemporaryDirectory() as folder:
             window = GeminiApp(QSettings(os.path.join(folder, "check.ini"), QSettings.IniFormat))
-            for i, expected in ((0, "Start OCR"), (1, "开始识别"), (0, "Start OCR")):
+            if app.windowIcon().pixmap(64).isNull():
+                sys.exit(3)
+            for i, expected in ((0, "Start OCR"), (1, "开始识别"), (2, "بدء استخراج النص"), (0, "Start OCR")):
                 window.language_combo.setCurrentIndex(i)
                 if window.send_button.text() != expected:
                     sys.exit(1)
-                if i == 1 and not getattr(app, "_ocr_qt_translator", None):
+                if i in (1, 2) and not getattr(app, "_ocr_qt_translator", None):
                     sys.exit(2)
             window.close()
         sys.exit(0)
