@@ -20,7 +20,7 @@ abstract: >-
   OCRAIHub is a desktop application for extracting text, tables,
   formulas and figures from images and PDFs using Google Gemini,
   Baidu PaddleOCR-VL, TextIn or MinerU. The interface supports
-  English and Simplified Chinese.
+  English, Simplified Chinese and Arabic.
 keywords:
   - OCR
   - PaddleOCR-VL
@@ -30,4 +30,4 @@ keywords:
   - document-parsing
   - vlm
 license: GPL-3.0
-version: '3.3.0-rc.7'
+version: '3.3.0-rc.8'

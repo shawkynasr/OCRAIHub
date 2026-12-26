@@ -73,8 +73,15 @@ class Translator:
                 try:
                     if not isinstance(text, str) or not text.strip():
                         raise ValueError(key)
-                    if lang == "zh" and source is not None and fields(text) != fields(source):
-                        raise ValueError(key)
+                    if source is not None:
+                        required = fields(source)
+                        actual = fields(text)
+                        # Arabic singular and dual nouns can express the number implicitly.
+                        if lang == "ar" and key.endswith(("_one", "_two", "_zero")):
+                            if ("count", "", None) not in actual:
+                                required.discard(("count", "", None))
+                        if actual != required:
+                            raise ValueError(key)
                 except ValueError:
                     if self.strict:
                         raise
@@ -90,6 +97,8 @@ class Translator:
 
     def set_language(self, lang):
         code = str(lang).lower().replace("_", "-")
+        if code.startswith("ar-"):
+            code = "ar"
         if code in ("zh-cn", "zh-hans", "zh-hans-cn", "zh-sg"):
             code = "zh"
         if code not in ("en", "zh", "ar"):

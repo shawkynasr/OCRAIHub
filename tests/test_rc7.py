@@ -172,7 +172,7 @@ class Candidate(unittest.TestCase):
             self.assertIsNone(m.imported_model({"model_index":index}))
 
     def test_failed_images_and_pdfs_write_no_documents(self):
-        for language in ("en", "zh"):
+        for language in ("en", "zh", "ar"):
             i18n.set_language(language)
             for mode in ("image", "render", "native"):
                 w = provider_worker(self.images if mode == "image" else [], engine="Textin",
@@ -193,7 +193,7 @@ class Candidate(unittest.TestCase):
                 self.assertFalse(list(self.root.glob("*.docx")))
 
     def test_mixed_success_both_languages_same_document(self):
-        for language in ("en", "zh"):
+        for language in ("en", "zh", "ar"):
             i18n.set_language(language)
             root = self.root / language
             root.mkdir()
@@ -292,11 +292,26 @@ class Candidate(unittest.TestCase):
         self.assertIn("truncated", str(w.events["issues"]))
         self.assertEqual(next(self.root.glob("*.md")).read_text(encoding="utf-8").strip(), TEXT)
 
+    def test_arabic_roundtrip(self):
+        w = self.window()
+        w.response_output.setPlainText(TEXT)
+        w.prompt_input.setPlainText(TEXT)
+        w.language_combo.setCurrentIndex(2)
+        self.assertTrue(w.isRightToLeft())
+        self.assertTrue(w.api_key_input.isLeftToRight())
+        self.assertTrue(w.model_combo.isLeftToRight())
+        self.assertEqual(self.prefs.value("language"), "ar")
+        self.assertEqual(w.send_button.text(), "بدء استخراج النص")
+        w.language_combo.setCurrentIndex(0)
+        self.assertTrue(w.isLeftToRight())
+        self.assertEqual(w.response_output.toPlainText(), TEXT)
+        self.assertEqual(w.prompt_input.toPlainText(), TEXT)
+
     def test_bilingual_themes_at_minimum_size(self):
         w = self.window()
         w.resize(880, 560)
         w.show()
-        for lang in (0, 1):
+        for lang in (0, 1, 2):
             w.language_combo.setCurrentIndex(lang)
             for theme in (0, 1, 2):
                 w.theme_combo.setCurrentIndex(theme)

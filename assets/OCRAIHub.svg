@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="1024" height="1024">
+<defs>
+<linearGradient id="ocean" x1="0" y1="0" x2=".75" y2="1"><stop stop-color="#29d3eb"/><stop offset=".39" stop-color="#1078f8"/><stop offset=".75" stop-color="#263ccc"/><stop offset="1" stop-color="#191976"/></linearGradient>
+<linearGradient id="paper" x2="0" y2="1"><stop stop-color="white"/><stop offset=".65" stop-color="#ebf7ff"/><stop offset="1" stop-color="#9ef7ff"/></linearGradient>
+<linearGradient id="beam"><stop stop-color="#28ffd3"/><stop offset=".51" stop-color="#adfffc"/><stop offset="1" stop-color="#22ffcd"/></linearGradient>
+</defs>
+<rect x="14" y="14" width="484" height="484" rx="116" fill="url(#ocean)"/>
+<rect x="17" y="17" width="478" height="478" rx="113" stroke="white" stroke-opacity=".24" stroke-width="4" fill="none"/>
+<path d="M98 175v-39q0-31 31-31h40m174 0h40q31 0 31 31v39m0 162v39q0 31-31 31h-40m-174 0h-40q-31 0-31-31v-39" stroke="#efffff" stroke-width="22" fill="none" stroke-linecap="round"/>
+<path d="M153 175q0-24 24-24h114l68 68v138q0 24-24 24H177q-24 0-24-24z" fill="#031462" opacity=".42"/>
+<path d="M153 164q0-24 24-24h114l68 68v138q0 24-24 24H177q-24 0-24-24z" fill="url(#paper)"/>
+<path d="M291 140v49q0 19 19 19h49z" fill="#8bbafa"/>
+<path d="M198 203h45m-45 43h116m-116 86h74" stroke="#2347b9" stroke-width="19" stroke-linecap="round"/>
+<path d="M88 289h336" stroke="#002684" stroke-opacity=".35" stroke-width="34" stroke-linecap="round"/>
+<path d="M88 289h336" stroke="url(#beam)" stroke-width="23" stroke-linecap="round"/>
+</svg>

@@ -122,7 +122,7 @@ def test_locale_files_are_valid():
         assert len(pairs) == len(dict(pairs)), "Duplicate translation key"
         return dict(pairs)
 
-    for language in ("en", "zh"):
+    for language in ("en", "zh", "ar"):
         with open(os.path.join(ROOT, "locales", language + ".json"), encoding="utf-8") as stream:
             catalog = json.load(stream, object_pairs_hook=reject_duplicates)
         assert catalog.keys() == EN.keys(), (language, catalog.keys() ^ EN.keys())
@@ -133,7 +133,7 @@ def test_locale_files_are_valid():
 
 def test_interface_snapshots():
     import ui_texts_snapshot
-    for language in ("en", "zh"):
+    for language in ("en", "zh", "ar"):
         now = json.loads(json.dumps(ui_texts_snapshot.collect(language), ensure_ascii=False))
         with open(os.path.join(HERE, "fixtures", f"ui_texts_{language}.json"), encoding="utf-8") as stream:
             golden = json.load(stream)
