@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Release tag, e.g. v3.3.0-rc.8 (a tag containing -rc is published as a pre-release)'
+        description: 'Release tag, e.g. v3.3.0 (a tag containing -rc creates a pre-release draft)'
         required: true
   push:
     tags:
@@ -34,10 +34,10 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
@@ -59,7 +59,7 @@ jobs:
           if ($process.ExitCode -ne 0) { throw "Language check failed ($($process.ExitCode))" }
 
       - name: Upload Windows Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: OCRAIHub-Windows
           path: dist/OCRAIHub.exe
@@ -72,10 +72,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
@@ -98,7 +98,7 @@ jobs:
         run: QT_QPA_PLATFORM=offscreen ./dist/OCRAIHub-Linux --check-locales
 
       - name: Upload Linux Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: OCRAIHub-Linux
           path: dist/OCRAIHub-Linux
@@ -126,10 +126,10 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
@@ -176,7 +176,7 @@ jobs:
           ditto -c -k --sequesterRsrc --keepParent dist/OCRAIHub.app "dist/OCRAIHub-macOS-${{ matrix.arch }}.zip"
 
       - name: Upload macOS Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: OCRAIHub-macOS-${{ matrix.arch }}
           path: dist/OCRAIHub-macOS-${{ matrix.arch }}.zip
@@ -192,25 +192,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Download Windows Artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: OCRAIHub-Windows
           path: release-assets
 
       - name: Download Linux Artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: OCRAIHub-Linux
           path: release-assets
 
       - name: Download macOS ARM Artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: OCRAIHub-macOS-ARM
           path: release-assets
 
       - name: Download macOS Intel Artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: OCRAIHub-macOS-Intel
           path: release-assets

@@ -8,6 +8,7 @@ chevrons) are tiny SVG files written to the temp folder at start-up.
 
 "System" follows the operating system and switches live when the OS does.
 """
+import sys
 import tempfile
 from pathlib import Path
 
@@ -185,4 +186,13 @@ class ThemeManager(QObject):
         style = build_qss(p)
         if getattr(self.app, "_ocr_language", "en") == "ar":
             style = style.replace("text-align: left", "text-align: right")
+            # Reserve space inside the edit field for Arabic descenders. Qt's
+            # macOS font baseline sits low for Geeza Pro in the closed combo.
+            style += """
+QComboBox#themeSelector, QComboBox#languageSelector { min-height: 26px; }
+"""
+            if sys.platform == "darwin":
+                style += """
+QComboBox#themeSelector { padding-top: 3px; padding-bottom: 7px; }
+"""
         self.app.setStyleSheet(style)

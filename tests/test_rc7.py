@@ -1,4 +1,4 @@
-"""Offline end-to-end regressions for bilingual OCRAIHub 3.3.0-rc.7."""
+"""Offline end-to-end regressions for OCRAIHub 3.3.0."""
 import json
 import os
 from pathlib import Path
@@ -291,6 +291,39 @@ class Candidate(unittest.TestCase):
         self.assertEqual(w.events["outcome"], ["completed_with_issues"])
         self.assertIn("truncated", str(w.events["issues"]))
         self.assertEqual(next(self.root.glob("*.md")).read_text(encoding="utf-8").strip(), TEXT)
+
+    def test_arabic_footer_text_clearance(self):
+        from types import SimpleNamespace
+        from PySide6.QtWidgets import QStyle, QStyleOptionComboBox
+        import theme
+
+        def field(combo):
+            option = QStyleOptionComboBox()
+            combo.initStyleOption(option)
+            return combo.style().subControlRect(
+                QStyle.CC_ComboBox, option, QStyle.SC_ComboBoxEditField, combo)
+
+        w = self.window()
+        w.resize(880, 560)
+        w.show()
+        m.QApplication.processEvents()
+        original = field(w.theme_combo)
+        # Exercise the macOS stylesheet rule without replacing Qt's actual platform.
+        with patch.object(theme, "sys", SimpleNamespace(platform="darwin")):
+            w.language_combo.setCurrentIndex(w.language_combo.findData("ar"))
+            for index in range(3):
+                w.theme_combo.setCurrentIndex(index)
+                m.QApplication.processEvents()
+                self.assertEqual(w.theme_combo.height(), w.language_combo.height())
+                for combo in (w.theme_combo, w.language_combo):
+                    area = field(combo)
+                    ink = combo.fontMetrics().tightBoundingRect(combo.currentText())
+                    self.assertGreaterEqual(area.height(), max(26, ink.height()))
+                    self.assertGreaterEqual(area.width(), ink.width())
+                self.assertEqual(field(w.language_combo).top() - field(w.theme_combo).top(), 2)
+            w.language_combo.setCurrentIndex(0)
+            m.QApplication.processEvents()
+            self.assertEqual(field(w.theme_combo), original)
 
     def test_arabic_roundtrip(self):
         w = self.window()
