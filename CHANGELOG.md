@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.3.0 (stable)
+
+* Switch between English, Simplified Chinese and Arabic. Arabic mirrors the controls while keeping technical fields left to right. The Arabic language and appearance selectors have extra space for letters below the baseline, with a macOS adjustment for the appearance label.
+* Choose System, Light or Dark appearance. The app remembers your language and appearance and includes a new icon.
+* Gemini settings use model IDs. Test Connection checks the selected model. Try a sample image to verify extraction.
+* Review warnings in Details and Issues. Provider error bodies stay out of saved documents. Automatic saves protect existing files and report partial failures.
+* When exporting settings for sharing, choose No to omit credentials and review any custom paths and prompts.
+
 ## 3.3.0-rc.8 (candidate)
 
 * Added Arabic with mirrored controls and left-to-right technical fields. Switching languages preserves prompts and results.

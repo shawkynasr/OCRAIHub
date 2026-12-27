@@ -48,7 +48,7 @@ from i18n import tr, tr_count, set_language, current_language
 from PySide6.QtCore import QTranslator, QLibraryInfo, QUrl, QSignalBlocker
 from PySide6.QtGui import QDesktopServices, QTextCursor
 
-APP_VERSION = "3.3.0-rc.8"
+APP_VERSION = "3.3.0"
 GEMINI_MODELS = ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash")
 RC6_MODELS = ("gemini-2.5-pro", "gemini-2.5-flash", "gemini-3.5-flash-lite",
               "gemini-3.1-pro-preview", "gemini-3.1-flash-lite", "gemini-3-flash-preview",
@@ -2305,6 +2305,7 @@ class GeminiApp(QMainWindow):
         for b in (self.import_settings_button, self.export_settings_button):
             b.setObjectName("link")
         self.theme_combo = QComboBox()
+        self.theme_combo.setObjectName("themeSelector")
         self.theme_combo.addItems([tr("theme.system"), tr("theme.light"), tr("theme.dark")])
         self.theme_combo.setCurrentIndex(THEME_MODES.index(self.theme_manager.mode))
         self.theme_combo.setFixedWidth(160)
@@ -2315,6 +2316,7 @@ class GeminiApp(QMainWindow):
         left_v.addLayout(footer)
         preferences = QHBoxLayout()
         self.language_combo = QComboBox()
+        self.language_combo.setObjectName("languageSelector")
         self.language_combo.addItem("English", "en")
         self.language_combo.addItem("简体中文", "zh")
         self.language_combo.addItem("العربية", "ar")
